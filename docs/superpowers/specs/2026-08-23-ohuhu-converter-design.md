@@ -24,7 +24,8 @@ The product is an independent community project and must display a concise "unof
 - Show source-backed Copic-to-Ohuhu and Ohuhu-to-Copic references without inventing reciprocal mappings.
 - Work completely offline after installation.
 - Feel polished and approachable on Android and iOS with one shared Compose UI.
-- Keep the catalog reviewable, reproducible, and safe to extend with set membership in a later release.
+- Show which commercial Ohuhu sets contain each current-code marker.
+- Keep set data normalized so a later release can filter and browse by set without changing the catalog contract.
 
 ## 3. Version 1 scope
 
@@ -38,6 +39,7 @@ The product is an independent community project and must display a concise "unof
 - Directional Copic references with multiple candidates when present.
 - Visible labels for explicit approximations and records needing review.
 - Copy actions for codes and color values.
+- A detail section showing the number and names of sets containing the selected Ohuhu marker.
 - Light and dark color schemes based on a restrained beige/espresso identity.
 - Automated catalog validation and shared logic tests.
 
@@ -45,22 +47,23 @@ The product is an independent community project and must display a concise "unof
 
 - Accounts, backend services, analytics, advertising, and network access.
 - Collection tracking, favorites, history, notes, and owned-marker status.
-- Marker set membership and set completion.
+- Filtering/browsing by set and set completion.
 - Community submissions or remote catalog updates.
 - Web and desktop targets.
 - Camera, barcode, or color sampling.
 - Automatic color-distance matching not present in the source material.
 
-Set membership is planned for version 2 and must remain a separate many-to-many concept rather than being embedded into color records.
+Set membership is included in version 1 as a separate many-to-many concept. Version 1 displays it only on marker details; filtering and browsing by set are deferred.
 
 ## 4. Source audit and trust rules
 
-The initial spreadsheet contains 341 Ohuhu rows with unique current and former codes. Its HEX, RGB, brightness, and CMYK values are internally consistent. Known issues include:
+The updated spreadsheet contains 341 Ohuhu color rows with unique current and former codes. Its HEX, RGB, brightness, and CMYK values are internally consistent. It also defines 15 sets and 1,408 unique marker-to-set memberships. Every one of the 341 colors belongs to at least one set, and every declared set size matches its extracted membership count. Known issues include:
 
 - the workbook title says "320 Colors" although the table has 341 colors;
 - the swatch for `E47` / former code `YR209` uses the preceding row's fill instead of its own HEX value;
 - some former color names repeat across distinct codes;
-- several names contain likely spelling errors.
+- several names contain likely spelling errors;
+- set membership includes current codes `E111`, `YR05`, and `YR56`, which have no corresponding color record, name, or HEX value.
 
 The PDF contains 358 Copic entries and 365 Ohuhu entries. Its two halves are directional reference lists, not a single reversible equivalence table. The source includes one-to-many mappings, explicit closest-match markers, blank matches, non-reciprocal recommendations, and a small number of suspicious references.
 
@@ -106,6 +109,7 @@ An Ohuhu detail presents:
 - former code and name;
 - HEX, RGB, CMYK, and brightness;
 - Copic references divided by source direction;
+- a `Disponível em N sets` section listing every containing set;
 - quality and review badges;
 - short data limitations when relevant.
 
@@ -185,7 +189,7 @@ The generated catalog is a JSON resource packaged with the app. At startup, the 
 1. reads the bundled resource;
 2. validates its schema version;
 3. parses immutable domain records;
-4. builds in-memory code and name indexes;
+4. builds in-memory code, name, color, and marker-to-set indexes;
 5. exposes a read-only catalog repository to shared UI state holders.
 
 The expected data size is small enough that an embedded database would add complexity without practical benefit. A database can be introduced in version 2 if local collection state requires it; the domain repository boundary prevents UI changes.
@@ -220,6 +224,15 @@ ColorMatch
   reviewStatus: imported | verified | needs_review
   note: optional string
 
+MarkerSet
+  id: stable string
+  name: string
+  expectedSize: integer
+
+MarkerSetMembership
+  markerId: string
+  setId: string
+
 CatalogMetadata
   schemaVersion: integer
   catalogVersion: string
@@ -227,19 +240,21 @@ CatalogMetadata
   sourceSummaries: list
 ```
 
-Direction is encoded by `sourceMarkerId` and `targetMarkerId`; no separate boolean or inferred reverse edge exists. Stable IDs are independent of display names so spelling corrections do not break relationships. Every match endpoint is a `MarkerIdentity`. Identities found only in the PDF are retained with `sourceOnly = true`, remain searchable, and do not receive fabricated color metadata or a fabricated current/former-code link.
+Direction is encoded by `sourceMarkerId` and `targetMarkerId`; no separate boolean or inferred reverse edge exists. Stable IDs are independent of display names so spelling corrections do not break relationships. Every match endpoint is a `MarkerIdentity`. Identities found only in the PDF or set matrix are retained with `sourceOnly = true`, remain searchable, and do not receive fabricated color metadata or a fabricated current/former-code link. Set membership targets current-code identities and remains independent from `OhuhuColor` so source-only set codes can still be represented.
 
-Potential version 2 models such as `MarkerSet` and `MarkerSetMembership` remain outside version 1 JSON until real set data exists.
+`MarkerSet` and `MarkerSetMembership` are included in version 1 JSON. The displayed count is derived from memberships; the spreadsheet's `Nº Sets` value is an import-time validation input rather than duplicated runtime state.
 
 ### 6.4 Catalog generation
 
 The app never reads XLSX or PDF at runtime. A development-time generator:
 
 - imports the source spreadsheet and PDF tables;
+- imports the spreadsheet's normalized set map and quality-control sheet;
 - normalizes identifiers without discarding original values;
 - applies reviewed overrides;
 - creates stable IDs and directional edges;
 - creates review-needed source-only identities for referenced codes that are absent from the primary lists;
+- creates set records and current-marker memberships;
 - validates the complete graph;
 - emits the runtime JSON and a human-readable audit report.
 
@@ -256,7 +271,10 @@ Build-time validation fails on:
 - match endpoints that cannot be represented as either catalog or source-only identities;
 - missing source references;
 - unsupported schema versions;
-- corrections without a reason.
+- corrections without a reason;
+- duplicate set IDs or duplicate marker/set pairs;
+- declared set sizes that disagree with extracted membership counts;
+- spreadsheet `Nº Sets` values that disagree with the normalized map.
 
 Warnings are emitted for:
 
@@ -265,7 +283,8 @@ Warnings are emitted for:
 - repeated names;
 - suspicious spelling differences;
 - explicit closest-match records;
-- source codes not present in the selected 341-color catalog.
+- source codes not present in the selected 341-color catalog;
+- source-only set codes without color metadata.
 
 Because the runtime catalog is generated and build-validated, load failure should be exceptional. If it occurs, the app shows a stable error screen explaining that the local catalog could not be opened and includes the app/catalog version for a bug report. The app must not crash or silently show an empty catalog.
 
@@ -291,6 +310,7 @@ Because the runtime catalog is generated and build-validated, load failure shoul
 - HEX/RGB/brightness/CMYK consistency;
 - correction provenance;
 - deterministic generation;
+- set-size, membership-count, and source-only set-code coverage;
 - expected source coverage and known discrepancy snapshots.
 
 ### Shared logic tests
@@ -300,6 +320,7 @@ Because the runtime catalog is generated and build-validated, load failure shoul
 - ambiguous cross-system codes;
 - directional match lookup;
 - multiple matches and approximate labels;
+- marker-to-set lookup and derived set count;
 - empty and no-result states.
 
 ### UI tests
@@ -308,6 +329,7 @@ Because the runtime catalog is generated and build-validated, load failure shoul
 - light and dark themes;
 - long names and large font scale;
 - copy actions and feedback;
+- set count and wrapped set-name chips;
 - catalog load error state;
 - accessibility semantics for key controls.
 
@@ -323,24 +345,24 @@ Because the runtime catalog is generated and build-validated, load failure shoul
 Version 1 is ready when:
 
 1. Android and iOS run the same shared search and detail experience offline.
-2. Every imported Ohuhu record can be found by both current and former code.
+2. Every imported Ohuhu color record can be found by both current and former code.
 3. Copic results expose only source-backed directional references.
 4. Ambiguous codes never resolve silently to one system.
 5. Explicit approximations and review-needed data are visible.
-6. Generated catalog validation passes with all intentional warnings documented.
-7. A missing or corrupt runtime catalog produces a clear error state rather than a crash.
-8. Core search, conversion, and catalog tests pass on the shared module.
-9. Key screens remain usable with large text and in both themes.
-10. The About screen identifies the app as unofficial and explains digital-color and match limitations.
+6. Every cataloged Ohuhu color shows its containing sets and a count derived from validated memberships.
+7. The three set-only current codes remain searchable and show their memberships without fabricated color data.
+8. Generated catalog validation passes with all intentional warnings documented.
+9. A missing or corrupt runtime catalog produces a clear error state rather than a crash.
+10. Core search, conversion, set lookup, and catalog tests pass on the shared module.
+11. Key screens remain usable with large text and in both themes.
+12. The About screen identifies the app as unofficial and explains digital-color and match limitations.
 
 ## 11. Deferred version 2 direction
 
-Version 2 may add marker sets, owned-marker tracking, and set completion. The likely extension is:
+Version 2 may add set filtering/browsing, owned-marker tracking, and set completion. It reuses the version 1 `MarkerSet` and `MarkerSetMembership` records and adds local ownership:
 
 ```text
-MarkerSet(id, name, size, edition, region, notes)
-MarkerSetMembership(setId, ohuhuColorId)
 OwnedMarker(ohuhuColorId, localStatus)
 ```
 
-This extension may introduce local persistence, but it must not require a backend. Set research and ownership behavior require a separate design review before implementation.
+This extension may introduce local persistence, but it must not require a backend. Set filtering should use the existing marker-to-set index; ownership behavior requires a separate design review before implementation.

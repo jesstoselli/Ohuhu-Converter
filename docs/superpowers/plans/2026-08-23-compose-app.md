@@ -21,6 +21,8 @@
 - No database, dependency-injection framework, navigation framework, analytics SDK, or image-loading library in version 1.
 - Preserve source mapping direction and never infer reverse matches.
 - Do not fabricate a Copic color swatch or color metadata.
+- Display set membership on details, but do not add set filtering/browsing in version 1.
+- Keep marker-to-set indexes reusable by a future set filter without changing the JSON contract.
 - Fixed beige/espresso themes replace Android dynamic color for cross-platform identity.
 - UI strings are Portuguese in version 1 and live in Compose string resources.
 - Large text, screen readers, 48 dp touch targets, reduced motion, and deterministic no-result/error states are required.
@@ -179,6 +181,8 @@ class CatalogDecoderTest {
         assertEquals(MarkerSystem.Copic, catalog.markers.first().system)
         assertEquals("copic:b00", catalog.matches.single().sourceMarkerId)
         assertEquals("ohuhu_former:b030", catalog.matches.single().targetMarkerId)
+        assertEquals(2, catalog.markerSets.size)
+        assertEquals(2, catalog.setMemberships.size)
     }
 
     @Test
@@ -205,6 +209,8 @@ data class Catalog(
     val markers: List<MarkerIdentity>,
     val ohuhuColors: List<OhuhuColor>,
     val matches: List<ColorMatch>,
+    val markerSets: List<MarkerSet>,
+    val setMemberships: List<MarkerSetMembership>,
 )
 
 @Serializable
@@ -225,9 +231,9 @@ data class MarkerIdentity(
 )
 ```
 
-Define `CatalogMetadata`, `Rgb`, `Cmyk`, `OhuhuColor`, `ColorMatch`, `ReviewStatus`, `MatchQuality`, and `SourceLocator` with property names identical to the schema.
+Define `CatalogMetadata`, `Rgb`, `Cmyk`, `OhuhuColor`, `ColorMatch`, `MarkerSet`, `MarkerSetMembership`, `ReviewStatus`, `MatchQuality`, and `SourceLocator` with property names identical to the schema.
 
-Create `TestCatalogFixtures.kt` with one valid schema-version-1 JSON string and builders for: three marker systems sharing code `120`; an Ohuhu color linking current `B03` to former `B030`; Copic `B00`; and the single directed edge `copic:b00 -> ohuhu_former:b030`. Every later common test imports these fixtures rather than redefining the graph.
+Create `TestCatalogFixtures.kt` with one valid schema-version-1 JSON string and builders for: three marker systems sharing code `120`; an Ohuhu color linking current `B03` to former `B030`; Copic `B00`; the single directed edge `copic:b00 -> ohuhu_former:b030`; sets `48 Pastel Sweetness` and `320 Colors`; and two memberships for `ohuhu_current:b03`. Every later common test imports these fixtures rather than redefining the graph.
 
 - [ ] **Step 4: Implement strict decoding and the bundled repository**
 
@@ -531,6 +537,13 @@ class MarkerDetailStateTest {
         assertEquals("B03", state.currentIdentity?.code)
         assertEquals("B030", state.formerIdentity?.code)
     }
+
+    @Test
+    fun derivesSetCountAndNamesFromCurrentMarkerMemberships() {
+        val state = MarkerDetailStateFactory(directionalFixtureCatalog()).create("ohuhu_former:b030")
+        assertEquals(2, state.markerSets.size)
+        assertEquals(listOf("48 Pastel Sweetness", "320 Colors"), state.markerSets.map { it.name })
+    }
 }
 ```
 
@@ -541,11 +554,11 @@ Expected: Kotlin compilation fails on missing detail types.
 
 - [ ] **Step 3: Implement detail state from explicit graph direction**
 
-Build marker/color maps once. `outgoingMatches` contains edges whose `sourceMarkerId` equals the selected ID; `incomingMatches` contains edges whose `targetMarkerId` equals it. Link current/former Ohuhu identities only through `OhuhuColor`. Surface `approximate`, `needs_review`, and `sourceOnly` independently.
+Build marker/color/set maps once. `outgoingMatches` contains edges whose `sourceMarkerId` equals the selected ID; `incomingMatches` contains edges whose `targetMarkerId` equals it. Link current/former Ohuhu identities only through `OhuhuColor`. Resolve set membership through the linked current-code identity, or directly for a source-only current identity. Sort sets by the catalog's stable set order and derive the displayed count from the resulting list. Surface `approximate`, `needs_review`, and `sourceOnly` independently.
 
 - [ ] **Step 4: Implement detail and About screens**
 
-The Ohuhu detail shows chisel band, current/former names and codes, HEX/RGB/CMYK/brightness, copy actions, outgoing references, and incoming references under distinct Portuguese headings. The Copic/source-only detail omits unavailable metadata instead of rendering blank fields.
+The Ohuhu detail shows chisel band, current/former names and codes, HEX/RGB/CMYK/brightness, copy actions, outgoing references, and incoming references under distinct Portuguese headings. It also shows `Disponível em N sets` followed by wrapping set-name chips. The Copic/source-only detail omits unavailable metadata instead of rendering blank fields; a set-only Ohuhu identity still shows its memberships.
 
 The About screen includes app name, app version, catalog version/date, unofficial notice, digital-color limitation, non-exact-match limitation, and human-readable source titles without embedding local filesystem paths.
 
@@ -671,13 +684,15 @@ On one Android phone emulator and one iPhone simulator, capture and inspect:
 1. landing search in light theme;
 2. ambiguous `120` grouped results;
 3. `B050` Ohuhu detail with chisel band;
-4. Copic detail without fabricated swatch;
-5. approximate/review badge;
-6. no-result state;
-7. About screen;
-8. dark theme;
-9. large text at 200%;
-10. forced catalog-load error using a debug-only fake repository.
+4. set section wrapping nine membership chips without clipping;
+5. source-only `E111` detail showing sets without fabricated color data;
+6. Copic detail without fabricated swatch;
+7. approximate/review badge;
+8. no-result state;
+9. About screen;
+10. dark theme;
+11. large text at 200%;
+12. forced catalog-load error using a debug-only fake repository.
 
 Fix clipping, contrast, touch-target, navigation, or hierarchy defects before continuing. Do not retain debug error injection in release wiring.
 

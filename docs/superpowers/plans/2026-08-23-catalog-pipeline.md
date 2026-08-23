@@ -4,7 +4,7 @@
 
 **Goal:** Build a deterministic development-time pipeline that imports the supplied Ohuhu XLSX and Copic/Ohuhu PDF, preserves directional provenance, applies explicit corrections, validates the graph, and emits the offline runtime catalog plus an audit report.
 
-**Architecture:** A Python 3.9-compatible command-line tool uses standard-library XLSX parsing and `pdfplumber` table extraction. Importers produce source records; reconciliation creates normalized marker identities, Ohuhu colors, and directed matches; a validator blocks unsafe output before deterministic JSON serialization.
+**Architecture:** A Python 3.9-compatible command-line tool uses standard-library XLSX parsing and `pdfplumber` table extraction. Importers produce source records; reconciliation creates normalized marker identities, Ohuhu colors, marker sets, memberships, and directed matches; a validator blocks unsafe output before deterministic JSON serialization.
 
 **Tech Stack:** Python 3.9+, `pdfplumber` 0.11.8, standard-library `unittest`, JSON, XML/ZIP parsing.
 
@@ -18,6 +18,8 @@
 - Unmarked source matches use quality `unspecified`; only starred Ohuhu PDF records use `approximate`.
 - Every correction records its original value, replacement, reason, and source locator.
 - Every match endpoint resolves to a `MarkerIdentity`, including source-only identities.
+- Set membership resolves to current-code marker identities; set-only codes become `sourceOnly` identities.
+- `Nº Sets` is a validation input; runtime set counts are derived from memberships.
 - Identical inputs, overrides, and explicit generation timestamp produce byte-identical JSON and audit output.
 - Use Python 3.9-compatible syntax.
 - Tests-first is limited to parsers, reconciliation, and validators because silent catalog corruption is the concrete technical risk.
@@ -55,7 +57,7 @@ tools/catalog/tests/                            focused unit/integration tests
 
 **Interfaces:**
 - Consumes: no project code.
-- Produces: `MarkerSystem`, `ReviewStatus`, `MatchQuality`, `SourceLocator`, `MarkerIdentity`, `OhuhuColor`, `ColorMatch`, `CatalogMetadata`, `Catalog`, and `Catalog.to_dict()`.
+- Produces: `MarkerSystem`, `ReviewStatus`, `MatchQuality`, `SourceLocator`, `MarkerIdentity`, `OhuhuColor`, `ColorMatch`, `MarkerSet`, `MarkerSetMembership`, `CatalogMetadata`, `Catalog`, and `Catalog.to_dict()`.
 
 - [ ] **Step 1: Add exclusions and pin the parser dependency**
 
@@ -94,6 +96,8 @@ class CatalogModelTest(unittest.TestCase):
             )],
             ohuhu_colors=[],
             matches=[],
+            marker_sets=[],
+            set_memberships=[],
         )
         payload = catalog.to_dict()
         self.assertEqual(payload["metadata"]["schemaVersion"], 1)
@@ -196,6 +200,19 @@ class ColorMatch:
 
 
 @dataclass(frozen=True)
+class MarkerSet:
+    id: str
+    name: str
+    expected_size: int
+
+
+@dataclass(frozen=True)
+class MarkerSetMembership:
+    marker_id: str
+    set_id: str
+
+
+@dataclass(frozen=True)
 class CatalogMetadata:
     schema_version: int
     catalog_version: str
@@ -209,6 +226,8 @@ class Catalog:
     markers: List[MarkerIdentity] = field(default_factory=list)
     ohuhu_colors: List[OhuhuColor] = field(default_factory=list)
     matches: List[ColorMatch] = field(default_factory=list)
+    marker_sets: List[MarkerSet] = field(default_factory=list)
+    set_memberships: List[MarkerSetMembership] = field(default_factory=list)
 
     def to_dict(self):
         return _json_value(self)
@@ -233,7 +252,7 @@ def _json_value(value):
 
 - [ ] **Step 5: Define the same required fields in JSON Schema**
 
-Create `catalog/schema/catalog.schema.json` using JSON Schema 2020-12. Require `metadata`, `markers`, `ohuhuColors`, and `matches`; disallow additional properties; encode the three systems, three review states, two qualities, HEX pattern `^#[0-9A-F]{6}$`, RGB range `0..255`, and CMYK range `0..100`.
+Create `catalog/schema/catalog.schema.json` using JSON Schema 2020-12. Require `metadata`, `markers`, `ohuhuColors`, `matches`, `markerSets`, and `setMemberships`; disallow additional properties; encode the three systems, three review states, two qualities, positive expected set sizes, HEX pattern `^#[0-9A-F]{6}$`, RGB range `0..255`, and CMYK range `0..100`.
 
 - [ ] **Step 6: Verify and commit the model**
 
@@ -253,7 +272,7 @@ git commit -m "feat: define offline catalog model"
 
 **Interfaces:**
 - Consumes: `Rgb`, `Cmyk`, and `SourceLocator`.
-- Produces: `SpreadsheetColorRow`, `SpreadsheetImport`, and `import_spreadsheet(path: Path) -> SpreadsheetImport`.
+- Produces: `SpreadsheetColorRow`, `SpreadsheetSet`, `SpreadsheetSetMembership`, `SpreadsheetImport`, and `import_spreadsheet(path: Path) -> SpreadsheetImport`.
 
 - [ ] **Step 1: Write integration tests against the supplied workbook**
 
@@ -264,7 +283,7 @@ from pathlib import Path
 
 from tools.catalog.xlsx_importer import import_spreadsheet
 
-SOURCE = Path("/Users/jesstoselli/Library/CloudStorage/GoogleDrive-jfamedeiros@gmail.com/My Drive/Coloring/Ohuhu_341_Honolulu_OldAndNewCodes.xlsx")
+SOURCE = Path("/Users/jesstoselli/Library/CloudStorage/GoogleDrive-jfamedeiros@gmail.com/My Drive/Coloring/Ohuhu_341_Honolulu_OldAndNewCodes_with_sets.xlsx")
 
 
 @unittest.skipUnless(SOURCE.exists(), "local source workbook unavailable")
@@ -282,6 +301,13 @@ class SpreadsheetImporterTest(unittest.TestCase):
         camel = next(row for row in imported.rows if row.current_code == "E47")
         self.assertEqual(camel.hex, "#D6B694")
         self.assertIn("spreadsheet-swatch-mismatch:E47", imported.warnings)
+
+    def test_imports_validated_normalized_set_map(self):
+        imported = import_spreadsheet(SOURCE)
+        self.assertEqual(len(imported.marker_sets), 15)
+        self.assertEqual(len(imported.set_memberships), 1408)
+        self.assertEqual(len(set(imported.set_memberships)), 1408)
+        self.assertEqual({"E111", "YR05", "YR56"}, set(imported.set_only_current_codes))
 ```
 
 - [ ] **Step 2: Verify the importer does not exist**
@@ -307,9 +333,24 @@ class SpreadsheetColorRow:
 
 
 @dataclass(frozen=True)
+class SpreadsheetSet:
+    name: str
+    expected_size: int
+
+
+@dataclass(frozen=True)
+class SpreadsheetSetMembership:
+    current_code: str
+    set_name: str
+
+
+@dataclass(frozen=True)
 class SpreadsheetImport:
     title: str
     rows: List[SpreadsheetColorRow]
+    marker_sets: List[SpreadsheetSet]
+    set_memberships: List[SpreadsheetSetMembership]
+    set_only_current_codes: List[str]
     warnings: List[str]
 
 
@@ -317,12 +358,12 @@ def import_spreadsheet(path: Path) -> SpreadsheetImport:
     """Read shared strings, sheet1 cells, and cell fill styles from XLSX ZIP XML."""
 ```
 
-Use `zipfile.ZipFile` and `xml.etree.ElementTree`. Resolve `sharedStrings.xml`, cells `A:I`, and column F's style through `cellXfs.fillId -> fills.patternFill.fgColor.rgb`. Parse tuple strings with strict regular expressions. Reject missing cells and malformed color data with the Excel row in the error. Warn on the 320/341 title disagreement, repeated names, and each swatch mismatch.
+Use `zipfile.ZipFile` and `xml.etree.ElementTree`. Resolve workbook relationships by sheet name. Parse `Marcadores!A:K`, column F's style through `cellXfs.fillId -> fills.patternFill.fgColor.rgb`, `Sets!A:R`, `Mapa por set!A:B`, and `Controle Sets!A:D`. Parse tuple strings with strict regular expressions. Reject missing color cells and malformed color data with the Excel row in the error. Fail when a set status is not `OK`, a membership pair repeats, the normalized map disagrees with the `Sim` matrix, a declared set size differs from extracted membership count, or `Nº Sets` differs from the normalized map. Warn on the 320/341 title disagreement, repeated names, each swatch mismatch, and the three set-only current codes.
 
 - [ ] **Step 4: Verify and commit the XLSX importer**
 
 Run: `python3 -m unittest tools.catalog.tests.test_xlsx_importer -v`  
-Expected: two passing tests and no modified source file.
+Expected: three passing tests and no modified source file.
 
 ```bash
 git add tools/catalog/xlsx_importer.py tools/catalog/tests/test_xlsx_importer.py
@@ -456,6 +497,16 @@ class ReconciliationTest(unittest.TestCase):
         result = reconcile_fixture(spreadsheet_codes=[("120", "120")], copic_markers=[("120", "Example")])
         systems = {item.system for item in result.catalog.markers if item.code == "120"}
         self.assertEqual(systems, {MarkerSystem.OHUHU_CURRENT, MarkerSystem.OHUHU_FORMER, MarkerSystem.COPIC})
+
+    def test_set_only_code_keeps_membership_without_color(self):
+        result = reconcile_fixture(set_only_memberships=[("E111", "104 Colors")])
+        marker = next(item for item in result.catalog.markers if item.id == "ohuhu_current:e111")
+        self.assertTrue(marker.source_only)
+        self.assertFalse(any(color.current_marker_id == marker.id for color in result.catalog.ohuhu_colors))
+        self.assertIn(
+            ("ohuhu_current:e111", "set:104-colors"),
+            {(item.marker_id, item.set_id) for item in result.catalog.set_memberships},
+        )
 ```
 
 - [ ] **Step 2: Verify reconciliation does not exist**
@@ -507,14 +558,19 @@ def marker_id(system, code):
 
 def color_id(current_code):
     return "ohuhu_color:%s" % normalize_code(current_code).lower()
+
+
+def set_id(name):
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
+    return "set:%s" % slug
 ```
 
-Create two identities and one `OhuhuColor` per spreadsheet row. Add PDF inventories and match-only endpoints as identities. Merge a PDF name only when the primary identity lacks one; otherwise warn on normalized disagreement. Source-only identities use `needs_review`. Deduplicate exact duplicate edges by stable edge ID but preserve provenance in the audit. Put `reconcile_fixture()`, `make_valid_catalog()`, and `make_valid_reconciliation()` in the test-only `fixtures.py`; production code must not expose fixture builders.
+Create two identities and one `OhuhuColor` per spreadsheet color row. Add PDF inventories, match-only endpoints, and set-only current codes as identities. Create stable `MarkerSet` IDs from names and `MarkerSetMembership` pairs targeting current-code identities. Merge a PDF name only when the primary identity lacks one; otherwise warn on normalized disagreement. Source-only identities use `needs_review`. Deduplicate exact duplicate edges by stable edge ID but preserve provenance in the audit. Put `reconcile_fixture()`, `make_valid_catalog()`, and `make_valid_reconciliation()` in the test-only `fixtures.py`; production code must not expose fixture builders.
 
 - [ ] **Step 5: Verify and commit reconciliation**
 
 Run: `python3 -m unittest tools.catalog.tests.test_reconcile -v`  
-Expected: all three graph tests pass.
+Expected: all four graph tests pass.
 
 ```bash
 git add catalog/overrides tools/catalog/reconcile.py tools/catalog/tests/test_reconcile.py
@@ -554,6 +610,10 @@ class ValidatorTest(unittest.TestCase):
     def test_rejects_hex_rgb_disagreement(self):
         report = validate_catalog(make_valid_catalog(hex="#000000", rgb=(255, 255, 255)))
         self.assertIn("hex-rgb-mismatch:ohuhu_color:b015", report.errors)
+
+    def test_rejects_set_size_disagreement(self):
+        report = validate_catalog(make_valid_catalog(expected_set_size=2, membership_count=1))
+        self.assertIn("set-size-mismatch:set:test:2:1", report.errors)
 ```
 
 Extend `tools/catalog/tests/fixtures.py` with `make_valid_catalog()` and `make_valid_reconciliation()` factories used by validator/generator tests.
@@ -598,9 +658,9 @@ class ValidationReport:
         return not self.errors
 ```
 
-Validate unique IDs, unique `(system, normalized code)` pairs, color ranges, HEX/RGB equality, brightness tolerance `1e-9`, match endpoints, source locators, schema version `1`, and non-empty correction reasons. Sort every collection by stable ID and write `json.dumps(..., ensure_ascii=False, indent=2, sort_keys=True)` with one trailing newline.
+Validate unique IDs, unique `(system, normalized code)` pairs, color ranges, HEX/RGB equality, brightness tolerance `1e-9`, match endpoints, source locators, unique set IDs, unique marker/set pairs, membership endpoints, expected set sizes, schema version `1`, and non-empty correction reasons. Sort every collection by stable ID and write `json.dumps(..., ensure_ascii=False, indent=2, sort_keys=True)` with one trailing newline.
 
-The audit includes counts, blocking errors, categorized warnings, corrections, source-only identities, blank mappings, and non-reciprocal edge counts. Do not copy full source tables into it.
+The audit includes counts, blocking errors, categorized warnings, corrections, source-only identities, blank mappings, non-reciprocal edge counts, all 15 set sizes, the 1,408 membership count, and the three set-only codes. Do not copy full source tables into it.
 
 - [ ] **Step 5: Implement an explicit CLI**
 
@@ -628,7 +688,7 @@ Expected: every model, importer, graph, validation, and generator test passes.
 
 ```bash
 python3 -m tools.catalog.generate \
-  --xlsx "/Users/jesstoselli/Library/CloudStorage/GoogleDrive-jfamedeiros@gmail.com/My Drive/Coloring/Ohuhu_341_Honolulu_OldAndNewCodes.xlsx" \
+  --xlsx "/Users/jesstoselli/Library/CloudStorage/GoogleDrive-jfamedeiros@gmail.com/My Drive/Coloring/Ohuhu_341_Honolulu_OldAndNewCodes_with_sets.xlsx" \
   --pdf "/Users/jesstoselli/Downloads/854428952-Copic-Ohuhu-Honolulu-Cross-Reference.pdf" \
   --corrections catalog/overrides/corrections.json \
   --output catalog/generated \
@@ -636,7 +696,7 @@ python3 -m tools.catalog.generate \
   --generated-at 2026-08-23T00:00:00Z
 ```
 
-Expected audit facts: 341 spreadsheet colors, 358 Copic PDF entries, 365 Ohuhu PDF entries, 367 Copic-to-Ohuhu edges, 281 Ohuhu-to-Copic edges, 22 starred entries, at least one source-only identity, and zero blocking errors/dangling endpoints.
+Expected audit facts: 341 spreadsheet colors, 15 sets, 1,408 unique memberships, 344 current-code identities after adding `E111`, `YR05`, and `YR56`, 358 Copic PDF entries, 365 Ohuhu PDF entries, 367 Copic-to-Ohuhu edges, 281 Ohuhu-to-Copic edges, 22 starred entries, and zero blocking errors/dangling endpoints.
 
 - [ ] **Step 8: Verify deterministic regeneration**
 
