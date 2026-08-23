@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "corrections": [
+    {
+      "source": "spreadsheet",
+      "locator": "Marcadores!F96",
+      "field": "swatchHex",
+      "original": "#E4A681",
+      "replacement": "#D6B694",
+      "reason": "The fill duplicates the preceding row and disagrees with the row's internally consistent HEX and RGB values."
+    },
+    {
+      "source": "pdf",
+      "locator": "page 3 Copic-to-Ohuhu N6",
+      "field": "targetCode",
+      "original": "CG1104",
+      "replacement": "CGII04",
+      "reason": "The extracted code is a typography ambiguity and CGII04 exists in the former-code inventory."
+    }
+  ]
+}
