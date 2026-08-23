@@ -1,6 +1,5 @@
 package com.jesstoselli.ohuhuconverter
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,16 +46,17 @@ fun App() {
             )
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-                .safeContentPadding(),
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground,
         ) {
-            when (val state = loadState) {
-                AppLoadState.Loading -> LoadingContent()
-                AppLoadState.Error -> CatalogErrorContent()
-                is AppLoadState.Ready -> ReadyApp(state.catalog)
+            Box(modifier = Modifier.fillMaxSize().safeContentPadding()) {
+                when (val state = loadState) {
+                    AppLoadState.Loading -> LoadingContent()
+                    AppLoadState.Error -> CatalogErrorContent()
+                    is AppLoadState.Ready -> ReadyApp(state.catalog)
+                }
             }
         }
     }

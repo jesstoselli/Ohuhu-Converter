@@ -17,7 +17,7 @@ private val LightColors = lightColorScheme(
     onBackground = LightInk,
     surface = LightSurface,
     onSurface = LightInk,
-    surfaceVariant = LightPaper,
+    surfaceVariant = LightRule,
     onSurfaceVariant = LightMuted,
     outline = LightRule,
 )
@@ -33,7 +33,7 @@ private val DarkColors = darkColorScheme(
     onBackground = DarkInk,
     surface = DarkSurface,
     onSurface = DarkInk,
-    surfaceVariant = DarkEspresso,
+    surfaceVariant = DarkRule,
     onSurfaceVariant = DarkMuted,
     outline = DarkRule,
 )

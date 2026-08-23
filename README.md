@@ -1,31 +1,65 @@
-This is a Kotlin Multiplatform project targeting Android, iOS.
+# Ohuhu Converter
 
-* [/iosApp](./iosApp/iosApp) contains an iOS application. Even if you’re sharing your UI with Compose Multiplatform,
-  you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
+Aplicativo comunitário e totalmente offline para consultar códigos Ohuhu Honolulu atuais, códigos antigos e referências direcionais Copic. A interface é compartilhada entre Android e iOS com Compose Multiplatform.
 
-* [/shared](./shared/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - [commonMain](./shared/src/commonMain/kotlin) is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    the [iosMain](./shared/src/iosMain/kotlin) folder would be the right place for such calls.
-    Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./shared/src/jvmMain/kotlin)
-    folder is the appropriate location.
+O catálogo `1.0.0` inclui:
 
-### Running the apps
+- 341 cores Ohuhu com HEX, RGB, CMYK e brilho;
+- 1.076 identidades de marcador nos três sistemas;
+- 648 referências direcionais entre Copic e Ohuhu;
+- 15 sets Ohuhu e 1.408 vínculos entre marcadores e sets.
 
-Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
+As referências do PDF mantêm a direção da fonte. O app não cria automaticamente uma equivalência inversa nem inventa swatches para marcadores Copic.
 
-- Android app: `./gradlew :androidApp:assembleDebug`
-- iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
+## Estrutura
 
-### Running tests
+- `androidApp/`: host Android;
+- `iosApp/`: host Xcode/iOS;
+- `shared/`: UI, domínio, busca e catálogo compartilhados;
+- `catalog/generated/`: JSON canônico e relatório de auditoria;
+- `tools/catalog/`: importadores e validações determinísticas;
+- `catalog/overrides/`: correções explícitas com justificativa.
 
-Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
+O JSON é copiado para os recursos do app pela tarefa `:shared:syncCatalog`. Nenhuma permissão de internet é declarada.
 
-- Android tests: `./gradlew :shared:testAndroidHostTest`
-- iOS tests: `./gradlew :shared:iosSimulatorArm64Test`
+## Gerar o catálogo
 
----
+Instale a dependência do importador de PDF:
 
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html)…
+```bash
+python3 -m pip install -r requirements-catalog.txt
+```
+
+Depois execute:
+
+```bash
+python3 -m tools.catalog.generate \
+  --xlsx "/caminho/Ohuhu_341_Honolulu_OldAndNewCodes_with_sets.xlsx" \
+  --pdf "/caminho/854428952-Copic-Ohuhu-Honolulu-Cross-Reference.pdf" \
+  --corrections catalog/overrides/corrections.json \
+  --output catalog/generated \
+  --catalog-version 1.0.0 \
+  --generated-at 2026-08-23T00:00:00Z
+```
+
+Valide o pipeline isoladamente com:
+
+```bash
+python3 -m unittest discover -s tools/catalog/tests -v
+```
+
+## Compilar e testar
+
+O projeto requer JDK 21, Android SDK 36 e Xcode para o target iOS. Se o SDK não estiver configurado globalmente, defina `ANDROID_HOME` apenas no ambiente local.
+
+```bash
+./gradlew :shared:allTests :androidApp:assembleDebug
+```
+
+Para executar no iOS, abra `iosApp/iosApp.xcodeproj` no Xcode. O APK debug é gerado em `androidApp/build/outputs/apk/debug/androidApp-debug.apk`.
+
+## Próxima evolução
+
+Sets e memberships já são entidades normalizadas no JSON e no domínio. Uma próxima versão pode filtrar ou navegar por set sem migrar o formato do catálogo.
+
+Projeto não oficial, sem vínculo com Ohuhu ou Copic.
