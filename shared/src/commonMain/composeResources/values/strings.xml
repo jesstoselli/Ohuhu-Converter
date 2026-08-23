@@ -16,4 +16,19 @@
     <string name="copic_group">Copic</string>
     <string name="needs_review_badge">Revisar</string>
     <string name="source_only_badge">Só na referência</string>
+    <string name="back_action">Voltar</string>
+    <string name="copy_action">Copiar</string>
+    <string name="copied_confirmation">Copiado</string>
+    <string name="current_code_label">Código Ohuhu atual</string>
+    <string name="former_code_label">Código Ohuhu antigo</string>
+    <string name="color_values_title">Valores digitais</string>
+    <string name="sets_title">Disponível em %1$d sets</string>
+    <string name="outgoing_matches_title">Referências a partir deste código</string>
+    <string name="incoming_matches_title">Referências que apontam para este código</string>
+    <string name="approximate_badge">Aproximada</string>
+    <string name="about_title">Sobre o catálogo</string>
+    <string name="about_body">O Ohuhu Converter reúne códigos atuais e antigos da linha Honolulu e referências direcionais para Copic. Todas as informações ficam no aparelho.</string>
+    <string name="direction_notice">Uma referência em um sentido não é tratada automaticamente como equivalente no sentido contrário.</string>
+    <string name="catalog_version_label">Catálogo %1$s</string>
+    <string name="loading_catalog">Abrindo catálogo offline…</string>
 </resources>
