@@ -159,7 +159,7 @@ ohuhu-converter/
 │       └── iosMain/        iOS entry point and adapters
 ├── iosApp/                 thin Xcode host application
 ├── catalog/
-│   ├── normalized/         reviewable canonical data
+│   ├── generated/          reviewable canonical data and audit
 │   ├── overrides/          explicit corrections with reasons
 │   └── schema/             catalog schema and validation rules
 ├── tools/catalog/          deterministic import/generation tooling
@@ -216,8 +216,7 @@ ColorMatch
   sourceMarkerId: string
   targetMarkerId: string
   quality: unspecified | approximate
-  sourceReference: string
-  sourcePage: integer
+  source: SourceLocator(document, optional page, optional row)
   reviewStatus: imported | verified | needs_review
   note: optional string
 
