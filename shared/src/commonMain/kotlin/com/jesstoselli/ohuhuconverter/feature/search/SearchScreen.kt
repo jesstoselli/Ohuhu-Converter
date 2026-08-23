@@ -1,0 +1,169 @@
+package com.jesstoselli.ohuhuconverter.feature.search
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.jesstoselli.ohuhuconverter.domain.MarkerSystem
+import com.jesstoselli.ohuhuconverter.search.SearchGroup
+import ohuhuconverter.shared.generated.resources.Res
+import ohuhuconverter.shared.generated.resources.about_action
+import ohuhuconverter.shared.generated.resources.app_name
+import ohuhuconverter.shared.generated.resources.clear_search
+import ohuhuconverter.shared.generated.resources.copic_group
+import ohuhuconverter.shared.generated.resources.current_ohuhu_group
+import ohuhuconverter.shared.generated.resources.former_ohuhu_group
+import ohuhuconverter.shared.generated.resources.landing_body
+import ohuhuconverter.shared.generated.resources.landing_title
+import ohuhuconverter.shared.generated.resources.no_results_body
+import ohuhuconverter.shared.generated.resources.no_results_title
+import ohuhuconverter.shared.generated.resources.search_examples
+import ohuhuconverter.shared.generated.resources.search_hint
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+fun SearchScreen(
+    state: SearchUiState,
+    colorHexByMarkerId: Map<String, String>,
+    onQueryChanged: (String) -> Unit,
+    onMarkerSelected: (String) -> Unit,
+    onAbout: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 20.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(Res.string.app_name),
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.headlineMedium,
+            )
+            TextButton(onClick = onAbout) {
+                Text(stringResource(Res.string.about_action))
+            }
+        }
+        OutlinedTextField(
+            value = state.query,
+            onValueChange = onQueryChanged,
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            label = { Text(stringResource(Res.string.search_hint)) },
+            trailingIcon = {
+                if (state.query.isNotEmpty()) {
+                    TextButton(onClick = { onQueryChanged("") }) {
+                        Text(stringResource(Res.string.clear_search))
+                    }
+                }
+            },
+        )
+        Spacer(Modifier.height(18.dp))
+
+        when (val content = state.content) {
+            SearchContent.Landing -> LandingContent()
+            SearchContent.NoResults -> NoResultsContent()
+            is SearchContent.Results -> ResultsContent(
+                groups = content.groups,
+                colorHexByMarkerId = colorHexByMarkerId,
+                onMarkerSelected = onMarkerSelected,
+            )
+        }
+    }
+}
+
+@Composable
+private fun LandingContent() {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(Res.string.landing_title),
+            style = MaterialTheme.typography.titleLarge,
+        )
+        Text(
+            text = stringResource(Res.string.landing_body),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = stringResource(Res.string.search_examples),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun NoResultsContent() {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = stringResource(Res.string.no_results_title),
+            style = MaterialTheme.typography.titleLarge,
+        )
+        Text(
+            text = stringResource(Res.string.no_results_body),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun ResultsContent(
+    groups: List<SearchGroup>,
+    colorHexByMarkerId: Map<String, String>,
+    onMarkerSelected: (String) -> Unit,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        state = rememberLazyListState(),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        groups.forEach { group ->
+            item(key = "heading:${group.system}") {
+                Column {
+                    Text(
+                        text = stringResource(group.system.headingResource()),
+                        modifier = Modifier.padding(top = 8.dp, bottom = 8.dp),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+                }
+            }
+            items(group.hits, key = { it.marker.id }) { hit ->
+                SearchResultCard(
+                    marker = hit.marker,
+                    colorHex = colorHexByMarkerId[hit.marker.id],
+                    onClick = { onMarkerSelected(hit.marker.id) },
+                )
+            }
+        }
+        item { Spacer(Modifier.height(24.dp)) }
+    }
+}
+
+private fun MarkerSystem.headingResource(): StringResource = when (this) {
+    MarkerSystem.OhuhuCurrent -> Res.string.current_ohuhu_group
+    MarkerSystem.OhuhuFormer -> Res.string.former_ohuhu_group
+    MarkerSystem.Copic -> Res.string.copic_group
+}
