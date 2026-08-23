@@ -109,7 +109,7 @@ An Ohuhu detail presents:
 - quality and review badges;
 - short data limitations when relevant.
 
-A Copic detail presents its code and name plus only source-backed Ohuhu references. The app does not fabricate a Copic swatch because the supplied PDF does not provide Copic color values.
+A Copic detail presents its code and name plus only source-backed Ohuhu references. The app does not fabricate a Copic swatch because the supplied PDF does not provide Copic color values. A source-only marker identity may be shown without a linked Ohuhu color when the PDF contains a code that is absent from the 341-color spreadsheet.
 
 Copy actions use explicit icons and accessibility labels. A copied value produces brief, platform-appropriate confirmation.
 
@@ -170,7 +170,7 @@ Shared code is separated into focused packages:
 
 - `catalog`: loading, schema, version, and repository interface;
 - `search`: normalization, indexing, ranking, and result grouping;
-- `domain`: color and match models;
+- `domain`: marker identity, Ohuhu color, and match models;
 - `feature.search`: search screen state and UI;
 - `feature.detail`: detail state and UI;
 - `feature.about`: attribution and limitations;
@@ -193,22 +193,22 @@ The expected data size is small enough that an embedded database would add compl
 ### 6.3 Domain model
 
 ```text
+MarkerIdentity
+  id: stable string
+  system: ohuhu_current | ohuhu_former | copic
+  code: string
+  name: optional string
+  reviewStatus: ReviewStatus
+  sourceOnly: boolean
+
 OhuhuColor
   id: stable string
-  currentCode: string
-  currentName: string
-  formerCode: string
-  formerName: string
+  currentMarkerId: string
+  formerMarkerId: string
   hex: string
   rgb: Rgb
   cmyk: Cmyk
   brightness: decimal
-  reviewStatus: ReviewStatus
-
-CopicColor
-  id: stable string
-  code: string
-  name: string
   reviewStatus: ReviewStatus
 
 ColorMatch
@@ -228,7 +228,7 @@ CatalogMetadata
   sourceSummaries: list
 ```
 
-Direction is encoded by `sourceMarkerId` and `targetMarkerId`; no separate boolean or inferred reverse edge exists. Stable IDs are independent of display names so spelling corrections do not break relationships.
+Direction is encoded by `sourceMarkerId` and `targetMarkerId`; no separate boolean or inferred reverse edge exists. Stable IDs are independent of display names so spelling corrections do not break relationships. Every match endpoint is a `MarkerIdentity`. Identities found only in the PDF are retained with `sourceOnly = true`, remain searchable, and do not receive fabricated color metadata or a fabricated current/former-code link.
 
 Potential version 2 models such as `MarkerSet` and `MarkerSetMembership` remain outside version 1 JSON until real set data exists.
 
@@ -240,6 +240,7 @@ The app never reads XLSX or PDF at runtime. A development-time generator:
 - normalizes identifiers without discarding original values;
 - applies reviewed overrides;
 - creates stable IDs and directional edges;
+- creates review-needed source-only identities for referenced codes that are absent from the primary lists;
 - validates the complete graph;
 - emits the runtime JSON and a human-readable audit report.
 
@@ -253,7 +254,7 @@ Build-time validation fails on:
 - duplicate codes within the same system when not explicitly allowlisted;
 - malformed HEX, RGB, CMYK, or brightness values;
 - disagreement between HEX and RGB;
-- invalid match endpoints;
+- match endpoints that cannot be represented as either catalog or source-only identities;
 - missing source references;
 - unsupported schema versions;
 - corrections without a reason.
