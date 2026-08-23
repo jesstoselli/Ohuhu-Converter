@@ -11,6 +11,10 @@ val validCatalogJson =
       },
       "markers": [
         {"id":"copic:b00","system":"copic","code":"B00","name":"Frost Blue","reviewStatus":"imported","sourceOnly":false},
+        {"id":"copic:120","system":"copic","code":"120","name":"Black","reviewStatus":"imported","sourceOnly":false},
+        {"id":"ohuhu_current:120","system":"ohuhu_current","code":"120","name":"Black","reviewStatus":"verified","sourceOnly":false},
+        {"id":"ohuhu_former:120","system":"ohuhu_former","code":"120","name":"Black","reviewStatus":"verified","sourceOnly":false},
+        {"id":"ohuhu_current:b05","system":"ohuhu_current","code":"B05","name":"Blue Horizon","reviewStatus":"verified","sourceOnly":false},
         {"id":"ohuhu_current:b03","system":"ohuhu_current","code":"B03","name":"Robin's Egg Blue","reviewStatus":"verified","sourceOnly":false},
         {"id":"ohuhu_former:b030","system":"ohuhu_former","code":"B030","name":"Robin's Egg Blue","reviewStatus":"verified","sourceOnly":false}
       ],
@@ -47,3 +51,6 @@ val validCatalogJson =
       ]
     }
     """.trimIndent()
+
+fun searchFixtureCatalog() =
+    com.jesstoselli.ohuhuconverter.catalog.CatalogDecoder().decode(validCatalogJson)
