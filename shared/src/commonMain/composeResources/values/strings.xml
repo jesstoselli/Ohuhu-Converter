@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Ohuhu Converter</string>
+    <string name="search_hint">Digite um código ou nome</string>
+    <string name="search_examples">Experimente B05, B050 ou Robin's Egg Blue</string>
+    <string name="no_results_title">Nenhuma cor encontrada</string>
+    <string name="no_results_body">Confira o código ou tente uma parte do nome da cor.</string>
+    <string name="catalog_error_title">Não foi possível abrir o catálogo</string>
+    <string name="catalog_error_body">Reinstale ou atualize o app. Informe as versões do app e do catálogo ao relatar o problema.</string>
+    <string name="unofficial_notice">Projeto comunitário não oficial, sem vínculo com Ohuhu ou Copic.</string>
+</resources>

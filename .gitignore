@@ -4,3 +4,9 @@
 __pycache__/
 *.pyc
 catalog/local/
+.gradle/
+build/
+**/build/
+local.properties
+.idea/
+*.iml
