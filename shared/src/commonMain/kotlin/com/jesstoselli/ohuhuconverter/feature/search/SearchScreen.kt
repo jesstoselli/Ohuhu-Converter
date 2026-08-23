@@ -1,5 +1,6 @@
 package com.jesstoselli.ohuhuconverter.feature.search
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -8,12 +9,15 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,8 +28,8 @@ import com.jesstoselli.ohuhuconverter.domain.MarkerSystem
 import com.jesstoselli.ohuhuconverter.search.SearchGroup
 import ohuhuconverter.shared.generated.resources.Res
 import ohuhuconverter.shared.generated.resources.about_action
-import ohuhuconverter.shared.generated.resources.app_name
 import ohuhuconverter.shared.generated.resources.clear_search
+import ohuhuconverter.shared.generated.resources.converter_wordmark
 import ohuhuconverter.shared.generated.resources.copic_group
 import ohuhuconverter.shared.generated.resources.current_ohuhu_group
 import ohuhuconverter.shared.generated.resources.former_ohuhu_group
@@ -33,9 +37,11 @@ import ohuhuconverter.shared.generated.resources.landing_body
 import ohuhuconverter.shared.generated.resources.landing_title
 import ohuhuconverter.shared.generated.resources.no_results_body
 import ohuhuconverter.shared.generated.resources.no_results_title
+import ohuhuconverter.shared.generated.resources.ohuhu_logo
 import ohuhuconverter.shared.generated.resources.search_examples
 import ohuhuconverter.shared.generated.resources.search_hint
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -56,10 +62,17 @@ fun SearchScreen(
             modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Image(
+                painter = painterResource(Res.drawable.ohuhu_logo),
+                contentDescription = null,
+                modifier = Modifier.size(58.dp),
+            )
+            Spacer(Modifier.width(8.dp))
             Text(
-                text = stringResource(Res.string.app_name),
+                text = stringResource(Res.string.converter_wordmark),
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.onBackground,
             )
             TextButton(onClick = onAbout) {
                 Text(stringResource(Res.string.about_action))
@@ -70,6 +83,12 @@ fun SearchScreen(
             onValueChange = onQueryChanged,
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                cursorColor = MaterialTheme.colorScheme.primary,
+            ),
             label = { Text(stringResource(Res.string.search_hint)) },
             trailingIcon = {
                 if (state.query.isNotEmpty()) {
