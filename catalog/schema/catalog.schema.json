@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ohuhu-converter.local/catalog.schema.json",
+  "title": "Ohuhu Converter Catalog",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["metadata", "markers", "ohuhuColors", "matches", "markerSets", "setMemberships"],
+  "properties": {
+    "metadata": {"$ref": "#/$defs/metadata"},
+    "markers": {"type": "array", "items": {"$ref": "#/$defs/marker"}},
+    "ohuhuColors": {"type": "array", "items": {"$ref": "#/$defs/color"}},
+    "matches": {"type": "array", "items": {"$ref": "#/$defs/match"}},
+    "markerSets": {"type": "array", "items": {"$ref": "#/$defs/markerSet"}},
+    "setMemberships": {"type": "array", "items": {"$ref": "#/$defs/setMembership"}}
+  },
+  "$defs": {
+    "metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "catalogVersion", "generatedAt", "sourceSummaries"],
+      "properties": {
+        "schemaVersion": {"const": 1},
+        "catalogVersion": {"type": "string", "minLength": 1},
+        "generatedAt": {"type": "string", "minLength": 1},
+        "sourceSummaries": {"type": "array", "items": {"type": "object"}}
+      }
+    },
+    "reviewStatus": {"enum": ["imported", "verified", "needs_review"]},
+    "marker": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "system", "code", "name", "reviewStatus", "sourceOnly"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "system": {"enum": ["ohuhu_current", "ohuhu_former", "copic"]},
+        "code": {"type": "string", "minLength": 1},
+        "name": {"type": ["string", "null"]},
+        "reviewStatus": {"$ref": "#/$defs/reviewStatus"},
+        "sourceOnly": {"type": "boolean"}
+      }
+    },
+    "rgb": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["red", "green", "blue"],
+      "properties": {
+        "red": {"type": "integer", "minimum": 0, "maximum": 255},
+        "green": {"type": "integer", "minimum": 0, "maximum": 255},
+        "blue": {"type": "integer", "minimum": 0, "maximum": 255}
+      }
+    },
+    "cmyk": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cyan", "magenta", "yellow", "black"],
+      "properties": {
+        "cyan": {"type": "integer", "minimum": 0, "maximum": 100},
+        "magenta": {"type": "integer", "minimum": 0, "maximum": 100},
+        "yellow": {"type": "integer", "minimum": 0, "maximum": 100},
+        "black": {"type": "integer", "minimum": 0, "maximum": 100}
+      }
+    },
+    "color": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "currentMarkerId", "formerMarkerId", "hex", "rgb", "cmyk", "brightness", "reviewStatus"],
+      "properties": {
+        "id": {"type": "string"},
+        "currentMarkerId": {"type": "string"},
+        "formerMarkerId": {"type": "string"},
+        "hex": {"type": "string", "pattern": "^#[0-9A-F]{6}$"},
+        "rgb": {"$ref": "#/$defs/rgb"},
+        "cmyk": {"$ref": "#/$defs/cmyk"},
+        "brightness": {"type": "number", "minimum": 0, "maximum": 255},
+        "reviewStatus": {"$ref": "#/$defs/reviewStatus"}
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document", "page", "row"],
+      "properties": {
+        "document": {"type": "string"},
+        "page": {"type": ["integer", "null"]},
+        "row": {"type": ["integer", "null"]}
+      }
+    },
+    "match": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "sourceMarkerId", "targetMarkerId", "quality", "source", "reviewStatus", "note"],
+      "properties": {
+        "id": {"type": "string"},
+        "sourceMarkerId": {"type": "string"},
+        "targetMarkerId": {"type": "string"},
+        "quality": {"enum": ["unspecified", "approximate"]},
+        "source": {"$ref": "#/$defs/source"},
+        "reviewStatus": {"$ref": "#/$defs/reviewStatus"},
+        "note": {"type": ["string", "null"]}
+      }
+    },
+    "markerSet": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "expectedSize"],
+      "properties": {
+        "id": {"type": "string"},
+        "name": {"type": "string"},
+        "expectedSize": {"type": "integer", "minimum": 1}
+      }
+    },
+    "setMembership": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["markerId", "setId"],
+      "properties": {
+        "markerId": {"type": "string"},
+        "setId": {"type": "string"}
+      }
+    }
+  }
+}
