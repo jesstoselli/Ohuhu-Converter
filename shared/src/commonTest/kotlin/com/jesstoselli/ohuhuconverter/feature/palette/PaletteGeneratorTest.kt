@@ -58,4 +58,22 @@ class PaletteGeneratorTest {
         assertEquals("ohuhu_current:b03", cold.slots.single().entry.marker.id)
         assertTrue(warm.slots.isEmpty())
     }
+
+    @Test
+    fun restoresSavedFiltersInOrderAndLocksEveryColor() {
+        val generator = PaletteGenerator(searchFixtureCatalog())
+        val holder = PaletteStateHolder(generator, Random(1))
+        val entries = generator.resolveEntries(listOf("ohuhu_current:b03"))
+        val settings = PaletteSettings(
+            size = 1,
+            style = PaletteStyle.Summer,
+            setId = "set:48-pastel-sweetness",
+        )
+
+        holder.restore(settings, entries)
+
+        assertEquals(settings, holder.state.settings)
+        assertEquals(listOf("ohuhu_current:b03"), holder.state.slots.map { it.entry.marker.id })
+        assertTrue(holder.state.slots.all { it.locked })
+    }
 }

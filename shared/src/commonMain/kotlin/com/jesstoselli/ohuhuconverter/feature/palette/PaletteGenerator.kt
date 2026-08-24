@@ -83,6 +83,13 @@ class PaletteStateHolder(
         )
     }
 
+    fun restore(settings: PaletteSettings, entries: List<PaletteEntry>) {
+        state = PaletteUiState(
+            settings = settings,
+            slots = entries.map { PaletteSlot(entry = it, locked = true) },
+        )
+    }
+
     private fun reset(settings: PaletteSettings) {
         state = PaletteUiState(settings = settings)
     }
@@ -105,6 +112,9 @@ class PaletteGenerator(catalog: Catalog) {
             PaletteEntry(marker, color, ColorMetrics.from(color))
         }
     }
+    private val entriesByMarkerId = entries.associateBy { it.marker.id }
+
+    fun resolveEntries(markerIds: List<String>): List<PaletteEntry> = markerIds.mapNotNull(entriesByMarkerId::get)
 
     fun generate(
         settings: PaletteSettings,
