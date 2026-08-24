@@ -3,6 +3,7 @@ package com.jesstoselli.ohuhuconverter.feature.detail
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,6 +31,7 @@ import com.jesstoselli.ohuhuconverter.designsystem.MarkerCode
 import com.jesstoselli.ohuhuconverter.platform.ClipboardWriter
 import ohuhuconverter.shared.generated.resources.Res
 import ohuhuconverter.shared.generated.resources.back_action
+import ohuhuconverter.shared.generated.resources.brightness_label
 import ohuhuconverter.shared.generated.resources.color_values_title
 import ohuhuconverter.shared.generated.resources.copied_confirmation
 import ohuhuconverter.shared.generated.resources.copy_action
@@ -49,6 +51,8 @@ fun MarkerDetailScreen(
     modifier: Modifier = Modifier,
 ) {
     var copiedValue by remember(state.selectedMarker.id) { mutableStateOf<String?>(null) }
+    val currentCodeLabel = stringResource(Res.string.current_code_label)
+    val formerCodeLabel = stringResource(Res.string.former_code_label)
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -57,7 +61,12 @@ fun MarkerDetailScreen(
             .padding(horizontal = 20.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        TextButton(onClick = onBack) { Text(stringResource(Res.string.back_action)) }
+        TextButton(
+            onClick = onBack,
+            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 8.dp),
+        ) {
+            Text("←  ${stringResource(Res.string.back_action)}")
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             state.colorMetadata?.let {
                 ChiselColorBand(hex = it.hex)
@@ -77,20 +86,20 @@ fun MarkerDetailScreen(
 
         state.currentIdentity?.let { marker ->
             IdentityRow(
-                label = stringResource(Res.string.current_code_label),
+                label = currentCodeLabel,
                 code = marker.code,
                 onCopy = {
-                    clipboardWriter.write("Código Ohuhu atual", marker.code)
+                    clipboardWriter.write(currentCodeLabel, marker.code)
                     copiedValue = marker.code
                 },
             )
         }
         state.formerIdentity?.let { marker ->
             IdentityRow(
-                label = stringResource(Res.string.former_code_label),
+                label = formerCodeLabel,
                 code = marker.code,
                 onCopy = {
-                    clipboardWriter.write("Código Ohuhu antigo", marker.code)
+                    clipboardWriter.write(formerCodeLabel, marker.code)
                     copiedValue = marker.code
                 },
             )
@@ -118,7 +127,7 @@ fun MarkerDetailScreen(
                 "CMYK",
                 "${color.cmyk.cyan}, ${color.cmyk.magenta}, ${color.cmyk.yellow}, ${color.cmyk.black}",
             )
-            ValueRow("Brilho", color.brightness.toString())
+            ValueRow(stringResource(Res.string.brightness_label), color.brightness.toString())
         }
 
         if (state.markerSets.isNotEmpty()) {

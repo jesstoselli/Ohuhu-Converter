@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.OhuhuConverter" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#03A27A</item>
+        <item name="android:navigationBarColor">@color/warm_ivory</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">@color/warm_ivory</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="Theme.OhuhuConverter.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/warm_ivory</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ohuhu_logo</item>
+        <item name="windowSplashScreenAnimationDuration">200</item>
+        <item name="postSplashScreenTheme">@style/Theme.OhuhuConverter</item>
+    </style>
+</resources>

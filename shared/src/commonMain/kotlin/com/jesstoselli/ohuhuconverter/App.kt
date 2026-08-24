@@ -16,8 +16,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.unit.dp
 import com.jesstoselli.ohuhuconverter.catalog.BundledCatalogRepository
 import com.jesstoselli.ohuhuconverter.designsystem.OhuhuConverterTheme
@@ -27,6 +30,8 @@ import com.jesstoselli.ohuhuconverter.feature.detail.MarkerDetailScreen
 import com.jesstoselli.ohuhuconverter.feature.detail.MarkerDetailStateFactory
 import com.jesstoselli.ohuhuconverter.feature.search.SearchScreen
 import com.jesstoselli.ohuhuconverter.feature.search.SearchStateHolder
+import com.jesstoselli.ohuhuconverter.navigation.AppNavigator
+import com.jesstoselli.ohuhuconverter.navigation.Destination
 import com.jesstoselli.ohuhuconverter.platform.rememberClipboardWriter
 import com.jesstoselli.ohuhuconverter.search.SearchIndex
 import ohuhuconverter.shared.generated.resources.Res
@@ -63,8 +68,11 @@ fun App() {
 }
 
 @Composable
+@OptIn(ExperimentalComposeUiApi::class)
+@Suppress("DEPRECATION")
 private fun ReadyApp(catalog: Catalog) {
-    var destination by remember(catalog) { mutableStateOf<Destination>(Destination.Search) }
+    val navigator = remember(catalog) { AppNavigator() }
+    val saveableStateHolder = rememberSaveableStateHolder()
     val searchHolder = remember(catalog) { SearchStateHolder(SearchIndex(catalog)) }
     val detailFactory = remember(catalog) { MarkerDetailStateFactory(catalog) }
     val clipboard = rememberClipboardWriter()
@@ -77,26 +85,40 @@ private fun ReadyApp(catalog: Catalog) {
         }
     }
 
-    when (val current = destination) {
-        Destination.Search -> SearchScreen(
-            state = searchHolder.state,
-            colorHexByMarkerId = colorHexByMarkerId,
-            onQueryChanged = searchHolder::updateQuery,
-            onMarkerSelected = { destination = Destination.Detail(it) },
-            onAbout = { destination = Destination.About },
-        )
-        Destination.About -> AboutScreen(
-            catalogVersion = catalog.metadata.catalogVersion,
-            onBack = { destination = Destination.Search },
-        )
-        is Destination.Detail -> MarkerDetailScreen(
-            state = detailFactory.create(current.markerId),
-            clipboardWriter = clipboard,
-            onBack = { destination = Destination.Search },
-            onMarkerSelected = { destination = Destination.Detail(it) },
-        )
+    BackHandler(enabled = navigator.canGoBack) {
+        navigator.goBack()
+    }
+
+    val current = navigator.current
+    saveableStateHolder.SaveableStateProvider(current.saveableStateKey) {
+        when (current) {
+            Destination.Search -> SearchScreen(
+                state = searchHolder.state,
+                colorHexByMarkerId = colorHexByMarkerId,
+                onQueryChanged = searchHolder::updateQuery,
+                onMarkerSelected = navigator::openDetail,
+                onAbout = navigator::openAbout,
+            )
+            Destination.About -> AboutScreen(
+                catalogVersion = catalog.metadata.catalogVersion,
+                onBack = { navigator.goBack() },
+            )
+            is Destination.Detail -> MarkerDetailScreen(
+                state = detailFactory.create(current.markerId),
+                clipboardWriter = clipboard,
+                onBack = { navigator.goBack() },
+                onMarkerSelected = navigator::openDetail,
+            )
+        }
     }
 }
+
+private val Destination.saveableStateKey: String
+    get() = when (this) {
+        Destination.Search -> "search"
+        Destination.About -> "about"
+        is Destination.Detail -> "detail:$markerId"
+    }
 
 @Composable
 private fun LoadingContent() {
@@ -135,10 +157,4 @@ private sealed interface AppLoadState {
     data object Loading : AppLoadState
     data object Error : AppLoadState
     data class Ready(val catalog: Catalog) : AppLoadState
-}
-
-private sealed interface Destination {
-    data object Search : Destination
-    data object About : Destination
-    data class Detail(val markerId: String) : Destination
 }

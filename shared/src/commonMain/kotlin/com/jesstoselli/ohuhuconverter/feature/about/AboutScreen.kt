@@ -2,6 +2,7 @@ package com.jesstoselli.ohuhuconverter.feature.about
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
@@ -30,7 +31,12 @@ fun AboutScreen(
         modifier = modifier.fillMaxSize().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        TextButton(onClick = onBack) { Text(stringResource(Res.string.back_action)) }
+        TextButton(
+            onClick = onBack,
+            contentPadding = PaddingValues(horizontal = 0.dp, vertical = 8.dp),
+        ) {
+            Text("←  ${stringResource(Res.string.back_action)}")
+        }
         Text(
             text = stringResource(Res.string.about_title),
             style = MaterialTheme.typography.headlineMedium,
