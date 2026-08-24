@@ -26,8 +26,12 @@ import com.jesstoselli.ohuhuconverter.domain.MarkerIdentity
 import com.jesstoselli.ohuhuconverter.domain.MarkerSystem
 import com.jesstoselli.ohuhuconverter.domain.ReviewStatus
 import ohuhuconverter.shared.generated.resources.Res
+import ohuhuconverter.shared.generated.resources.copic_accessibility
+import ohuhuconverter.shared.generated.resources.current_ohuhu_accessibility
+import ohuhuconverter.shared.generated.resources.former_ohuhu_accessibility
 import ohuhuconverter.shared.generated.resources.needs_review_badge
 import ohuhuconverter.shared.generated.resources.source_only_badge
+import ohuhuconverter.shared.generated.resources.unnamed_color
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -38,7 +42,7 @@ fun SearchResultCard(
     modifier: Modifier = Modifier,
 ) {
     val systemLabel = marker.system.accessibleLabel()
-    val name = marker.name ?: "Nome não informado"
+    val name = marker.name ?: stringResource(Res.string.unnamed_color)
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -100,8 +104,11 @@ private fun ResultBadge(text: String) {
     }
 }
 
-internal fun MarkerSystem.accessibleLabel(): String = when (this) {
-    MarkerSystem.OhuhuCurrent -> "código atual Ohuhu"
-    MarkerSystem.OhuhuFormer -> "código antigo Ohuhu"
-    MarkerSystem.Copic -> "código Copic"
-}
+@Composable
+internal fun MarkerSystem.accessibleLabel(): String = stringResource(
+    when (this) {
+        MarkerSystem.OhuhuCurrent -> Res.string.current_ohuhu_accessibility
+        MarkerSystem.OhuhuFormer -> Res.string.former_ohuhu_accessibility
+        MarkerSystem.Copic -> Res.string.copic_accessibility
+    },
+)

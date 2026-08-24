@@ -1,6 +1,8 @@
 package com.jesstoselli.ohuhuconverter.feature.search
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,22 +14,32 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.jesstoselli.ohuhuconverter.domain.MarkerSystem
+import com.jesstoselli.ohuhuconverter.feature.sets.MarkerSetBrowserState
 import com.jesstoselli.ohuhuconverter.search.SearchGroup
 import ohuhuconverter.shared.generated.resources.Res
 import ohuhuconverter.shared.generated.resources.about_action
+import ohuhuconverter.shared.generated.resources.browse_sets_title
 import ohuhuconverter.shared.generated.resources.clear_search
 import ohuhuconverter.shared.generated.resources.converter_wordmark
 import ohuhuconverter.shared.generated.resources.copic_group
@@ -40,6 +52,7 @@ import ohuhuconverter.shared.generated.resources.no_results_title
 import ohuhuconverter.shared.generated.resources.ohuhu_logo
 import ohuhuconverter.shared.generated.resources.search_examples
 import ohuhuconverter.shared.generated.resources.search_hint
+import ohuhuconverter.shared.generated.resources.set_color_count
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -47,12 +60,19 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun SearchScreen(
     state: SearchUiState,
+    setBrowserState: MarkerSetBrowserState,
     colorHexByMarkerId: Map<String, String>,
     onQueryChanged: (String) -> Unit,
     onMarkerSelected: (String) -> Unit,
     onAbout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var selectedSetId by rememberSaveable(setBrowserState.initialSetId) {
+        mutableStateOf(setBrowserState.initialSetId)
+    }
+    val setListState = rememberLazyListState()
+    val setSelectorState = rememberLazyListState()
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -101,7 +121,15 @@ fun SearchScreen(
         Spacer(Modifier.height(18.dp))
 
         when (val content = state.content) {
-            SearchContent.Landing -> LandingContent()
+            SearchContent.Landing -> LandingContent(
+                state = setBrowserState,
+                selectedSetId = selectedSetId,
+                colorHexByMarkerId = colorHexByMarkerId,
+                listState = setListState,
+                selectorState = setSelectorState,
+                onSetSelected = { selectedSetId = it },
+                onMarkerSelected = onMarkerSelected,
+            )
             SearchContent.NoResults -> NoResultsContent()
             is SearchContent.Results -> ResultsContent(
                 groups = content.groups,
@@ -113,21 +141,115 @@ fun SearchScreen(
 }
 
 @Composable
-private fun LandingContent() {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun LandingContent(
+    state: MarkerSetBrowserState,
+    selectedSetId: String?,
+    colorHexByMarkerId: Map<String, String>,
+    listState: LazyListState,
+    selectorState: LazyListState,
+    onSetSelected: (String) -> Unit,
+    onMarkerSelected: (String) -> Unit,
+) {
+    val selectedListing = selectedSetId?.let(state::listing) ?: state.listings.firstOrNull()
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        state = listState,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        item(key = "landing-intro") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(Res.string.landing_title),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                Text(
+                    text = stringResource(Res.string.landing_body),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = stringResource(Res.string.search_examples),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        item(key = "sets-heading") {
+            Text(
+                text = stringResource(Res.string.browse_sets_title),
+                modifier = Modifier.padding(top = 14.dp),
+                style = MaterialTheme.typography.titleLarge,
+            )
+        }
+        item(key = "set-selector") {
+            LazyRow(
+                state = selectorState,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                items(state.listings, key = { it.set.id }) { listing ->
+                    SetPill(
+                        label = listing.set.name,
+                        selected = listing.set.id == selectedListing?.set?.id,
+                        onClick = { onSetSelected(listing.set.id) },
+                    )
+                }
+            }
+        }
+        selectedListing?.let { listing ->
+            item(key = "selected-set:${listing.set.id}") {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = listing.set.name,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = stringResource(Res.string.set_color_count, listing.markers.size),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            items(listing.markers, key = { marker -> marker.id }) { marker ->
+                SearchResultCard(
+                    marker = marker,
+                    colorHex = colorHexByMarkerId[marker.id],
+                    onClick = { onMarkerSelected(marker.id) },
+                )
+            }
+        }
+        item(key = "sets-bottom-space") { Spacer(Modifier.height(24.dp)) }
+    }
+}
+
+@Composable
+private fun SetPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.selectable(
+            selected = selected,
+            role = Role.Tab,
+            onClick = onClick,
+        ),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+        ),
+    ) {
         Text(
-            text = stringResource(Res.string.landing_title),
-            style = MaterialTheme.typography.titleLarge,
-        )
-        Text(
-            text = stringResource(Res.string.landing_body),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = stringResource(Res.string.search_examples),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            text = label,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            style = MaterialTheme.typography.labelLarge,
         )
     }
 }

@@ -12,11 +12,17 @@
     <string name="clear_search">Clear</string>
     <string name="landing_title">Three codes, one search</string>
     <string name="landing_body">Find a color by its current Ohuhu code, former code, Copic reference, or name.</string>
+    <string name="browse_sets_title">Explore by set</string>
+    <string name="set_color_count">%1$d colors</string>
     <string name="current_ohuhu_group">Ohuhu · current code</string>
     <string name="former_ohuhu_group">Ohuhu · former code</string>
     <string name="copic_group">Copic</string>
     <string name="needs_review_badge">Review</string>
     <string name="source_only_badge">Reference only</string>
+    <string name="unnamed_color">Unnamed color</string>
+    <string name="current_ohuhu_accessibility">current Ohuhu code</string>
+    <string name="former_ohuhu_accessibility">former Ohuhu code</string>
+    <string name="copic_accessibility">Copic code</string>
     <string name="back_action">Back</string>
     <string name="copy_action">Copy</string>
     <string name="copied_confirmation">Copied</string>

@@ -30,6 +30,7 @@ import com.jesstoselli.ohuhuconverter.feature.detail.MarkerDetailScreen
 import com.jesstoselli.ohuhuconverter.feature.detail.MarkerDetailStateFactory
 import com.jesstoselli.ohuhuconverter.feature.search.SearchScreen
 import com.jesstoselli.ohuhuconverter.feature.search.SearchStateHolder
+import com.jesstoselli.ohuhuconverter.feature.sets.MarkerSetBrowserFactory
 import com.jesstoselli.ohuhuconverter.navigation.AppNavigator
 import com.jesstoselli.ohuhuconverter.navigation.Destination
 import com.jesstoselli.ohuhuconverter.platform.rememberClipboardWriter
@@ -75,6 +76,7 @@ private fun ReadyApp(catalog: Catalog) {
     val saveableStateHolder = rememberSaveableStateHolder()
     val searchHolder = remember(catalog) { SearchStateHolder(SearchIndex(catalog)) }
     val detailFactory = remember(catalog) { MarkerDetailStateFactory(catalog) }
+    val setBrowserState = remember(catalog) { MarkerSetBrowserFactory(catalog).create() }
     val clipboard = rememberClipboardWriter()
     val colorHexByMarkerId = remember(catalog) {
         buildMap {
@@ -94,6 +96,7 @@ private fun ReadyApp(catalog: Catalog) {
         when (current) {
             Destination.Search -> SearchScreen(
                 state = searchHolder.state,
+                setBrowserState = setBrowserState,
                 colorHexByMarkerId = colorHexByMarkerId,
                 onQueryChanged = searchHolder::updateQuery,
                 onMarkerSelected = navigator::openDetail,
