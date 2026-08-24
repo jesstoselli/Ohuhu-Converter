@@ -10,6 +10,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -66,10 +67,14 @@ fun App() {
             color = MaterialTheme.colorScheme.background,
             contentColor = MaterialTheme.colorScheme.onBackground,
         ) {
-            Box(modifier = Modifier.fillMaxSize().safeContentPadding()) {
+            Box(modifier = Modifier.fillMaxSize()) {
                 when (val state = loadState) {
-                    AppLoadState.Loading -> LoadingContent()
-                    AppLoadState.Error -> CatalogErrorContent()
+                    AppLoadState.Loading -> Box(Modifier.fillMaxSize().safeContentPadding()) {
+                        LoadingContent()
+                    }
+                    AppLoadState.Error -> Box(Modifier.fillMaxSize().safeContentPadding()) {
+                        CatalogErrorContent()
+                    }
                     is AppLoadState.Ready -> ReadyApp(state.catalog)
                 }
             }
@@ -160,18 +165,27 @@ private fun RootNavigationBar(
     selected: RootTab,
     onSelected: (RootTab) -> Unit,
 ) {
+    val itemColors = NavigationBarItemDefaults.colors(
+        selectedIconColor = MaterialTheme.colorScheme.primary,
+        selectedTextColor = MaterialTheme.colorScheme.primary,
+        indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
     NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
         NavigationBarItem(
             selected = selected == RootTab.Converter,
             onClick = { onSelected(RootTab.Converter) },
             icon = { Text("⇄", style = MaterialTheme.typography.titleMedium) },
             label = { Text(stringResource(Res.string.converter_tab)) },
+            colors = itemColors,
         )
         NavigationBarItem(
             selected = selected == RootTab.Palette,
             onClick = { onSelected(RootTab.Palette) },
             icon = { Text("▥", style = MaterialTheme.typography.titleMedium) },
             label = { Text(stringResource(Res.string.palette_tab)) },
+            colors = itemColors,
         )
     }
 }
