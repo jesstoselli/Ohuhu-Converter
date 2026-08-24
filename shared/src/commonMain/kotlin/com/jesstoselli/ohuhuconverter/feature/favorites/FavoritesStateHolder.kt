@@ -56,6 +56,15 @@ class FavoritesStateHolder(
         return true
     }
 
+    fun rename(id: String, customName: String?): Boolean {
+        if (!repository.rename(id, customName)) {
+            state = state.copy(message = FavoritesMessage.StorageError)
+            return false
+        }
+        state = FavoritesUiState(favorites = visibleFavorites())
+        return true
+    }
+
     fun clearMessage() {
         state = state.copy(message = null)
     }

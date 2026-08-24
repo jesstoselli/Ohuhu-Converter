@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -36,7 +37,11 @@ import ohuhuconverter.shared.generated.resources.delete_action
 import ohuhuconverter.shared.generated.resources.delete_palette
 import ohuhuconverter.shared.generated.resources.delete_palette_body
 import ohuhuconverter.shared.generated.resources.delete_palette_title
+import ohuhuconverter.shared.generated.resources.edit_name
 import ohuhuconverter.shared.generated.resources.favorite_color_count
+import ohuhuconverter.shared.generated.resources.palette_name_optional
+import ohuhuconverter.shared.generated.resources.rename_palette_title
+import ohuhuconverter.shared.generated.resources.save_changes
 import ohuhuconverter.shared.generated.resources.use_in_palette
 import org.jetbrains.compose.resources.stringResource
 
@@ -46,10 +51,13 @@ fun FavoriteDetailScreen(
     entries: List<PaletteEntry>,
     onBack: () -> Unit,
     onUse: () -> Unit,
+    onRename: (String?) -> Boolean,
     onDelete: () -> Boolean,
     modifier: Modifier = Modifier,
 ) {
     var deleteDialogOpen by remember { mutableStateOf(false) }
+    var renameDialogOpen by remember { mutableStateOf(false) }
+    var editedName by remember { mutableStateOf("") }
     LazyColumn(
         modifier = modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -59,7 +67,25 @@ fun FavoriteDetailScreen(
                 TextButton(onClick = onBack) {
                     Text("←  ${stringResource(Res.string.back_action)}")
                 }
-                Text(favorite.displayName(), style = MaterialTheme.typography.headlineMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        favorite.displayName(),
+                        style = MaterialTheme.typography.headlineMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(
+                        onClick = {
+                            editedName = favorite.customName.orEmpty()
+                            renameDialogOpen = true
+                        },
+                    ) {
+                        Text(stringResource(Res.string.edit_name))
+                    }
+                }
                 Text(
                     stringResource(Res.string.favorite_color_count, entries.size),
                     style = MaterialTheme.typography.bodyLarge,
@@ -141,6 +167,36 @@ fun FavoriteDetailScreen(
             },
             dismissButton = {
                 TextButton(onClick = { deleteDialogOpen = false }) {
+                    Text(stringResource(Res.string.cancel_action))
+                }
+            },
+        )
+    }
+
+    if (renameDialogOpen) {
+        AlertDialog(
+            onDismissRequest = { renameDialogOpen = false },
+            title = { Text(stringResource(Res.string.rename_palette_title)) },
+            text = {
+                OutlinedTextField(
+                    value = editedName,
+                    onValueChange = { editedName = it },
+                    label = { Text(stringResource(Res.string.palette_name_optional)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (onRename(editedName)) renameDialogOpen = false
+                    },
+                ) {
+                    Text(stringResource(Res.string.save_changes))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { renameDialogOpen = false }) {
                     Text(stringResource(Res.string.cancel_action))
                 }
             },

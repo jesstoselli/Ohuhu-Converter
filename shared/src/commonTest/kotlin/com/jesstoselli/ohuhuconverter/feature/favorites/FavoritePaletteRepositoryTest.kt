@@ -67,6 +67,21 @@ class FavoritePaletteRepositoryTest {
     }
 
     @Test
+    fun renamesFavoriteAndRestoresAutomaticNameWhenBlank() {
+        val storage = MemoryStorage()
+        val repository = FavoritePaletteRepository(storage, now = { 100L })
+        val saved = assertIs<SaveFavoriteResult.Saved>(repository.save(draft(null, listOf("a")))).favorite
+
+        assertTrue(repository.rename(saved.id, "  Ocean breeze  "))
+        assertEquals("Ocean breeze", repository.favorites.single().customName)
+        assertEquals("Ocean breeze", FavoritePaletteRepository(storage, now = { 200L }).favorites.single().customName)
+
+        assertTrue(repository.rename(saved.id, "   "))
+        assertEquals(null, repository.favorites.single().customName)
+        assertEquals(saved.automaticIndex, repository.favorites.single().automaticIndex)
+    }
+
+    @Test
     fun failedWritesDoNotChangeMemory() {
         val storage = MemoryStorage(canWrite = false)
         val repository = FavoritePaletteRepository(storage, now = { 100L })

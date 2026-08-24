@@ -67,6 +67,9 @@
     <string name="favorites_empty">Salve uma paleta gerada na aba Paleta para encontrá-la aqui.</string>
     <string name="favorite_color_count">%1$d cores</string>
     <string name="use_in_palette">Usar na Paleta</string>
+    <string name="edit_name">Editar nome</string>
+    <string name="rename_palette_title">Renomear paleta</string>
+    <string name="save_changes">Salvar alterações</string>
     <string name="delete_palette">Excluir paleta</string>
     <string name="delete_palette_title">Excluir esta paleta?</string>
     <string name="delete_palette_body">Ela será removida permanentemente deste aparelho.</string>

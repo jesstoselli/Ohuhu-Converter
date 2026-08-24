@@ -62,6 +62,20 @@ class FavoritePaletteRepository(
         return true
     }
 
+    fun rename(id: String, customName: String?): Boolean {
+        val index = envelope.favorites.indexOfFirst { it.id == id }
+        if (index == -1) return false
+        val favorite = envelope.favorites[index].copy(
+            customName = customName?.trim()?.takeIf(String::isNotEmpty),
+        )
+        val updated = envelope.copy(
+            favorites = envelope.favorites.toMutableList().apply { set(index, favorite) },
+        )
+        if (!persist(updated)) return false
+        envelope = updated
+        return true
+    }
+
     private fun loadEnvelope(): FavoritePaletteEnvelope = runCatching {
         val raw = storage.read()?.takeIf(String::isNotBlank) ?: return@runCatching FavoritePaletteEnvelope()
         json.decodeFromString<FavoritePaletteEnvelope>(raw).takeIf { it.schemaVersion == SCHEMA_VERSION }

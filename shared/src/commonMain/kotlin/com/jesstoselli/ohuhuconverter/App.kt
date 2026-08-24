@@ -203,6 +203,7 @@ private fun ReadyApp(catalog: Catalog) {
                                         navigator.goBack()
                                         selectedRootTabName = RootTab.Palette.name
                                     },
+                                    onRename = { favoritesHolder.rename(favorite.id, it) },
                                     onDelete = { favoritesHolder.remove(favorite.id) },
                                 )
                             }

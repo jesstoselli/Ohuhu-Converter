@@ -67,6 +67,9 @@
     <string name="favorites_empty">Save a generated palette from the Palette tab to see it here.</string>
     <string name="favorite_color_count">%1$d colors</string>
     <string name="use_in_palette">Use in Palette</string>
+    <string name="edit_name">Edit name</string>
+    <string name="rename_palette_title">Rename palette</string>
+    <string name="save_changes">Save changes</string>
     <string name="delete_palette">Delete palette</string>
     <string name="delete_palette_title">Delete this palette?</string>
     <string name="delete_palette_body">This removes it permanently from this device.</string>
