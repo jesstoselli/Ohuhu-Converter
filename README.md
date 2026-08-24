@@ -1,65 +1,65 @@
 # Ohuhu Converter
 
-Aplicativo comunitário e totalmente offline para consultar códigos Ohuhu Honolulu atuais, códigos antigos e referências direcionais Copic. A interface é compartilhada entre Android e iOS com Compose Multiplatform.
+A community-driven, fully offline app for looking up current Ohuhu Honolulu codes, former codes, and directional Copic references. Its Compose Multiplatform interface is shared between Android and iOS.
 
-O catálogo `1.0.0` inclui:
+Catalog version `1.0.0` includes:
 
-- 341 cores Ohuhu com HEX, RGB, CMYK e brilho;
-- 1.076 identidades de marcador nos três sistemas;
-- 648 referências direcionais entre Copic e Ohuhu;
-- 15 sets Ohuhu e 1.408 vínculos entre marcadores e sets.
+- 341 Ohuhu colors with HEX, RGB, CMYK, and brightness values;
+- 1,076 marker identities across the three code systems;
+- 648 directional references between Copic and Ohuhu;
+- 15 Ohuhu sets and 1,408 marker-to-set memberships.
 
-As referências do PDF mantêm a direção da fonte. O app não cria automaticamente uma equivalência inversa nem inventa swatches para marcadores Copic.
+References imported from the PDF preserve the source direction. The app does not automatically create reverse equivalences or invent swatches for Copic markers.
 
-## Estrutura
+## Project structure
 
-- `androidApp/`: host Android;
-- `iosApp/`: host Xcode/iOS;
-- `shared/`: UI, domínio, busca e catálogo compartilhados;
-- `catalog/generated/`: JSON canônico e relatório de auditoria;
-- `tools/catalog/`: importadores e validações determinísticas;
-- `catalog/overrides/`: correções explícitas com justificativa.
+- `androidApp/`: Android host;
+- `iosApp/`: Xcode/iOS host;
+- `shared/`: shared UI, domain, search, and catalog code;
+- `catalog/generated/`: canonical JSON and audit report;
+- `tools/catalog/`: deterministic importers and validations;
+- `catalog/overrides/`: explicit, documented corrections.
 
-O JSON é copiado para os recursos do app pela tarefa `:shared:syncCatalog`. Nenhuma permissão de internet é declarada.
+The `:shared:syncCatalog` task copies the JSON into the app resources. The app declares no internet permission.
 
-## Gerar o catálogo
+## Generate the catalog
 
-Instale a dependência do importador de PDF:
+Install the PDF importer dependency:
 
 ```bash
 python3 -m pip install -r requirements-catalog.txt
 ```
 
-Depois execute:
+Then run:
 
 ```bash
 python3 -m tools.catalog.generate \
-  --xlsx "/caminho/Ohuhu_341_Honolulu_OldAndNewCodes_with_sets.xlsx" \
-  --pdf "/caminho/854428952-Copic-Ohuhu-Honolulu-Cross-Reference.pdf" \
+  --xlsx "/path/to/Ohuhu_341_Honolulu_OldAndNewCodes_with_sets.xlsx" \
+  --pdf "/path/to/854428952-Copic-Ohuhu-Honolulu-Cross-Reference.pdf" \
   --corrections catalog/overrides/corrections.json \
   --output catalog/generated \
   --catalog-version 1.0.0 \
   --generated-at 2026-08-23T00:00:00Z
 ```
 
-Valide o pipeline isoladamente com:
+Validate the catalog pipeline independently with:
 
 ```bash
 python3 -m unittest discover -s tools/catalog/tests -v
 ```
 
-## Compilar e testar
+## Build and test
 
-O projeto requer JDK 21, Android SDK 36 e Xcode para o target iOS. Se o SDK não estiver configurado globalmente, defina `ANDROID_HOME` apenas no ambiente local.
+The project requires JDK 21, Android SDK 36, and Xcode for the iOS target. If the Android SDK is not configured globally, set `ANDROID_HOME` only in your local environment.
 
 ```bash
 ./gradlew :shared:allTests :androidApp:assembleDebug
 ```
 
-Para executar no iOS, abra `iosApp/iosApp.xcodeproj` no Xcode. O APK debug é gerado em `androidApp/build/outputs/apk/debug/androidApp-debug.apk`.
+To run the iOS app, open `iosApp/iosApp.xcodeproj` in Xcode. The debug APK is generated at `androidApp/build/outputs/apk/debug/androidApp-debug.apk`.
 
 ## Roadmap
 
-O MVP está concluído. As próximas ideias — incluindo o gerador de paletas, favoritos e melhorias na navegação por sets — estão registradas no [roadmap do projeto](ROADMAP.md).
+The MVP, palette generator, favorite palettes, and set navigation are complete. Implemented milestones and future directions are recorded in the [project roadmap](ROADMAP.md).
 
-Projeto não oficial, sem vínculo com Ohuhu ou Copic.
+This is an unofficial project and is not affiliated with Ohuhu or Copic.
