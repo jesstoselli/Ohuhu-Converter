@@ -1,0 +1,149 @@
+package com.jesstoselli.ohuhuconverter.feature.favorites
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.jesstoselli.ohuhuconverter.designsystem.parseHexColor
+import com.jesstoselli.ohuhuconverter.feature.palette.PaletteEntry
+import ohuhuconverter.shared.generated.resources.Res
+import ohuhuconverter.shared.generated.resources.back_action
+import ohuhuconverter.shared.generated.resources.cancel_action
+import ohuhuconverter.shared.generated.resources.delete_action
+import ohuhuconverter.shared.generated.resources.delete_palette
+import ohuhuconverter.shared.generated.resources.delete_palette_body
+import ohuhuconverter.shared.generated.resources.delete_palette_title
+import ohuhuconverter.shared.generated.resources.favorite_color_count
+import ohuhuconverter.shared.generated.resources.use_in_palette
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+fun FavoriteDetailScreen(
+    favorite: FavoritePalette,
+    entries: List<PaletteEntry>,
+    onBack: () -> Unit,
+    onUse: () -> Unit,
+    onDelete: () -> Boolean,
+    modifier: Modifier = Modifier,
+) {
+    var deleteDialogOpen by remember { mutableStateOf(false) }
+    LazyColumn(
+        modifier = modifier.fillMaxSize().padding(horizontal = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        item {
+            Column(modifier = Modifier.padding(top = 12.dp)) {
+                TextButton(onClick = onBack) {
+                    Text("←  ${stringResource(Res.string.back_action)}")
+                }
+                Text(favorite.displayName(), style = MaterialTheme.typography.headlineMedium)
+                Text(
+                    stringResource(Res.string.favorite_color_count, entries.size),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        item {
+            Surface(shape = RoundedCornerShape(24.dp)) {
+                FavoriteColorStrip(entries, Modifier.fillMaxWidth().height(150.dp))
+            }
+        }
+        item {
+            Button(
+                onClick = onUse,
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(16.dp),
+            ) {
+                Text(stringResource(Res.string.use_in_palette))
+            }
+        }
+        items(entries, key = { it.marker.id }) { entry ->
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                color = MaterialTheme.colorScheme.surface,
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        Modifier
+                            .size(width = 28.dp, height = 58.dp)
+                            .background(
+                                parseHexColor(entry.color.hex) ?: MaterialTheme.colorScheme.outline,
+                                RoundedCornerShape(5.dp),
+                            ),
+                    )
+                    Column {
+                        Text(entry.marker.code, style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            entry.marker.name ?: entry.marker.code,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+        item {
+            TextButton(
+                onClick = { deleteDialogOpen = true },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(Res.string.delete_palette), color = MaterialTheme.colorScheme.error)
+            }
+        }
+        item { Box(Modifier.height(20.dp)) }
+    }
+
+    if (deleteDialogOpen) {
+        AlertDialog(
+            onDismissRequest = { deleteDialogOpen = false },
+            title = { Text(stringResource(Res.string.delete_palette_title)) },
+            text = { Text(stringResource(Res.string.delete_palette_body)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (onDelete()) {
+                            deleteDialogOpen = false
+                            onBack()
+                        }
+                    },
+                ) {
+                    Text(stringResource(Res.string.delete_action), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteDialogOpen = false }) {
+                    Text(stringResource(Res.string.cancel_action))
+                }
+            },
+        )
+    }
+}

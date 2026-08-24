@@ -21,10 +21,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,18 +48,27 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jesstoselli.ohuhuconverter.designsystem.parseHexColor
 import com.jesstoselli.ohuhuconverter.domain.MarkerSet
+import com.jesstoselli.ohuhuconverter.feature.favorites.FavoritesMessage
 import ohuhuconverter.shared.generated.resources.Res
 import ohuhuconverter.shared.generated.resources.all_colors
 import ohuhuconverter.shared.generated.resources.all_sets
+import ohuhuconverter.shared.generated.resources.cancel_action
 import ohuhuconverter.shared.generated.resources.generate_palette
+import ohuhuconverter.shared.generated.resources.favorite_duplicate
+import ohuhuconverter.shared.generated.resources.favorite_saved
+import ohuhuconverter.shared.generated.resources.favorites_storage_error
 import ohuhuconverter.shared.generated.resources.lock_color
 import ohuhuconverter.shared.generated.resources.palette_empty
 import ohuhuconverter.shared.generated.resources.palette_intro
 import ohuhuconverter.shared.generated.resources.palette_not_enough
+import ohuhuconverter.shared.generated.resources.palette_name_hint
+import ohuhuconverter.shared.generated.resources.palette_name_optional
 import ohuhuconverter.shared.generated.resources.palette_set
 import ohuhuconverter.shared.generated.resources.palette_size
 import ohuhuconverter.shared.generated.resources.palette_style
 import ohuhuconverter.shared.generated.resources.palette_title
+import ohuhuconverter.shared.generated.resources.save_palette
+import ohuhuconverter.shared.generated.resources.save_palette_title
 import ohuhuconverter.shared.generated.resources.style_blue
 import ohuhuconverter.shared.generated.resources.style_cold
 import ohuhuconverter.shared.generated.resources.style_fall
@@ -77,13 +91,32 @@ import org.jetbrains.compose.resources.stringResource
 fun PaletteScreen(
     holder: PaletteStateHolder,
     sets: List<MarkerSet>,
+    automaticFavoriteName: String = "",
+    saveMessage: FavoritesMessage? = null,
+    onSavePalette: (String?) -> Unit = {},
+    onSaveMessageShown: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val state = holder.state
-    LazyColumn(
-        modifier = modifier.fillMaxSize().padding(horizontal = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    var saveDialogOpen by remember { mutableStateOf(false) }
+    val feedback = when (saveMessage) {
+        FavoritesMessage.Saved -> stringResource(Res.string.favorite_saved)
+        FavoritesMessage.Duplicate -> stringResource(Res.string.favorite_duplicate)
+        FavoritesMessage.StorageError -> stringResource(Res.string.favorites_storage_error)
+        null -> null
+    }
+    LaunchedEffect(saveMessage) {
+        if (feedback != null) {
+            snackbarHostState.showSnackbar(feedback)
+            onSaveMessageShown()
+        }
+    }
+    Box(modifier = modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
         item {
             Column(modifier = Modifier.padding(top = 22.dp)) {
                 Text(stringResource(Res.string.palette_title), style = MaterialTheme.typography.headlineMedium)
@@ -123,15 +156,26 @@ fun PaletteScreen(
                 onSelected = holder::updateSet,
             )
         }
-        item {
-            Button(
-                onClick = holder::generate,
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                shape = RoundedCornerShape(16.dp),
-            ) {
-                Text("↻  ${stringResource(Res.string.generate_palette)}")
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Button(
+                        onClick = holder::generate,
+                        modifier = Modifier.weight(1f).height(52.dp),
+                        shape = RoundedCornerShape(16.dp),
+                    ) {
+                        Text("↻  ${stringResource(Res.string.generate_palette)}")
+                    }
+                    if (state.slots.isNotEmpty()) {
+                        OutlinedButton(
+                            onClick = { saveDialogOpen = true },
+                            modifier = Modifier.height(52.dp),
+                            shape = RoundedCornerShape(16.dp),
+                        ) {
+                            Text("♡  ${stringResource(Res.string.save_palette)}")
+                        }
+                    }
+                }
             }
-        }
         if (state.notEnoughColors) {
             item {
                 Text(
@@ -170,8 +214,55 @@ fun PaletteScreen(
                 }
             }
         }
-        item { Spacer(Modifier.height(20.dp)) }
+            item { Spacer(Modifier.height(20.dp)) }
+        }
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+        )
     }
+    if (saveDialogOpen) {
+        SavePaletteDialog(
+            automaticName = automaticFavoriteName,
+            onDismiss = { saveDialogOpen = false },
+            onSave = { name ->
+                onSavePalette(name)
+                saveDialogOpen = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun SavePaletteDialog(
+    automaticName: String,
+    onDismiss: () -> Unit,
+    onSave: (String?) -> Unit,
+) {
+    var name by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(Res.string.save_palette_title)) },
+        text = {
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it },
+                label = { Text(stringResource(Res.string.palette_name_optional)) },
+                supportingText = { Text(stringResource(Res.string.palette_name_hint, automaticName)) },
+                singleLine = true,
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(name.trim().takeIf(String::isNotEmpty)) }) {
+                Text(stringResource(Res.string.save_palette))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(Res.string.cancel_action))
+            }
+        },
+    )
 }
 
 @Composable
