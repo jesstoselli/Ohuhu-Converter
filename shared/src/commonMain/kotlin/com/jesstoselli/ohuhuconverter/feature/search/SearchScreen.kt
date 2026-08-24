@@ -26,10 +26,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -62,14 +58,13 @@ fun SearchScreen(
     state: SearchUiState,
     setBrowserState: MarkerSetBrowserState,
     colorHexByMarkerId: Map<String, String>,
+    selectedSetId: String?,
+    onSetSelected: (String) -> Unit,
     onQueryChanged: (String) -> Unit,
     onMarkerSelected: (String) -> Unit,
     onAbout: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var selectedSetId by rememberSaveable(setBrowserState.initialSetId) {
-        mutableStateOf(setBrowserState.initialSetId)
-    }
     val setListState = rememberLazyListState()
     val setSelectorState = rememberLazyListState()
 
@@ -127,7 +122,7 @@ fun SearchScreen(
                 colorHexByMarkerId = colorHexByMarkerId,
                 listState = setListState,
                 selectorState = setSelectorState,
-                onSetSelected = { selectedSetId = it },
+                onSetSelected = onSetSelected,
                 onMarkerSelected = onMarkerSelected,
             )
             SearchContent.NoResults -> NoResultsContent()

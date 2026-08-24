@@ -109,6 +109,9 @@ private fun ReadyApp(catalog: Catalog) {
     val favoritesHolder = remember(catalog, favoriteRepository) {
         FavoritesStateHolder(favoriteRepository, paletteGenerator)
     }
+    var selectedSetId by rememberSaveable(setBrowserState.initialSetId) {
+        mutableStateOf(setBrowserState.initialSetId)
+    }
     var selectedRootTabName by rememberSaveable { mutableStateOf(RootTab.Converter.name) }
     val selectedRootTab = RootTab.valueOf(selectedRootTabName)
     val clipboard = rememberClipboardWriter()
@@ -145,6 +148,8 @@ private fun ReadyApp(catalog: Catalog) {
                             state = searchHolder.state,
                             setBrowserState = setBrowserState,
                             colorHexByMarkerId = colorHexByMarkerId,
+                            selectedSetId = selectedSetId,
+                            onSetSelected = { selectedSetId = it },
                             onQueryChanged = searchHolder::updateQuery,
                             onMarkerSelected = navigator::openDetail,
                             onAbout = navigator::openAbout,
@@ -180,6 +185,12 @@ private fun ReadyApp(catalog: Catalog) {
                             clipboardWriter = clipboard,
                             onBack = { navigator.goBack() },
                             onMarkerSelected = navigator::openDetail,
+                            onSetSelected = { setId ->
+                                selectedSetId = setId
+                                searchHolder.updateQuery("")
+                                selectedRootTabName = RootTab.Converter.name
+                                navigator.returnToSearch()
+                            },
                         )
                         is Destination.FavoriteDetail -> {
                             val favorite = favoritesHolder.state.favorites

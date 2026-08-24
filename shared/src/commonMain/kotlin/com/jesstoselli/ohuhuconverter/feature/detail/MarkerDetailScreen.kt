@@ -48,6 +48,7 @@ fun MarkerDetailScreen(
     clipboardWriter: ClipboardWriter,
     onBack: () -> Unit,
     onMarkerSelected: (String) -> Unit,
+    onSetSelected: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var copiedValue by remember(state.selectedMarker.id) { mutableStateOf<String?>(null) }
@@ -139,6 +140,7 @@ fun MarkerDetailScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 state.markerSets.forEach { markerSet ->
                     Surface(
+                        onClick = { onSetSelected(markerSet.id) },
                         shape = RoundedCornerShape(50),
                         color = MaterialTheme.colorScheme.surfaceVariant,
                     ) {

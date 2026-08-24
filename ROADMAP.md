@@ -27,7 +27,7 @@ A aba Palette permite:
 - oferecer um cadeado por posição para preservar cores enquanto apenas as demais são sorteadas novamente;
 - limpar a paleta e todos os cadeados quando quantidade, set ou estilo forem alterados.
 
-A geração permanece realmente aleatória dentro dos filtros escolhidos, sem algoritmo adicional de harmonia. O salvamento fica para uma evolução posterior.
+A geração permanece realmente aleatória dentro dos filtros escolhidos, sem algoritmo adicional de harmonia.
 
 ## Paletas favoritas — concluído
 
@@ -37,7 +37,7 @@ A geração permanece realmente aleatória dentro dos filtros escolhidos, sem al
 - restaurar filtros e cores bloqueadas na aba Palette;
 - manter todo o armazenamento offline em Android e iOS.
 
-## Melhoria de navegação — sets
+## Melhoria de navegação — sets — concluída
 
 - Tornar as pills de sets da tela de detalhes clicáveis;
 - ao selecionar uma pill, voltar para a aba Converter e abrir diretamente a listagem do set correspondente.

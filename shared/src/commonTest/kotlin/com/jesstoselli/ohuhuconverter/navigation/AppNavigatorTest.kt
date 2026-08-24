@@ -50,4 +50,16 @@ class AppNavigatorTest {
         assertTrue(navigator.goBack())
         assertEquals(Destination.Search, navigator.current)
     }
+
+    @Test
+    fun returnToSearchClearsTheEntireDetailStack() {
+        val navigator = AppNavigator()
+        navigator.openDetail("ohuhu_current:b05")
+        navigator.openDetail("copic:b05")
+
+        navigator.returnToSearch()
+
+        assertEquals(Destination.Search, navigator.current)
+        assertFalse(navigator.canGoBack)
+    }
 }

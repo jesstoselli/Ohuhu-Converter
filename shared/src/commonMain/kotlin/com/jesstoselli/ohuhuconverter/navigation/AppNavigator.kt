@@ -25,6 +25,10 @@ internal class AppNavigator {
         backStack += Destination.FavoriteDetail(favoriteId)
     }
 
+    fun returnToSearch() {
+        backStack = listOf(Destination.Search)
+    }
+
     fun goBack(): Boolean {
         if (!canGoBack) return false
         backStack = backStack.dropLast(1)
