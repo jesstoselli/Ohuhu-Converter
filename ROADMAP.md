@@ -1,0 +1,43 @@
+# Roadmap
+
+O Ohuhu Converter continuará sendo um aplicativo comunitário, offline e compartilhado entre Android e iOS. Este roadmap registra direções já discutidas, sem representar compromisso com datas ou ordem rígida de lançamento.
+
+## MVP — concluído
+
+- Conversão e busca por código Ohuhu atual, código antigo, referência Copic ou nome;
+- detalhes da cor com valores digitais, referências e participação em sets;
+- navegação pelas cores dos 15 sets cadastrados;
+- interface em português e inglês conforme o idioma do aparelho;
+- tema claro, identidade visual Ohuhu, splash screen e ícone do app;
+- catálogo e funcionalidades totalmente offline.
+
+## Próxima evolução — Palette
+
+Adicionar uma segunda área ao app por meio de uma barra de navegação inferior com as abas **Converter** e **Palette**.
+
+A aba Palette deverá:
+
+- gerar paletas aleatórias usando apenas marcadores presentes no catálogo;
+- permitir escolher a quantidade de cores;
+- restringir o sorteio a um set específico;
+- filtrar por estilo de cor: Pastel, Cold, Warm, Summer, Spring, Winter, Fall, Vintage, Neon, Blue, Red/Pink, Yellow/Orange, Green e Purple;
+- classificar cores a partir dos valores RGB/HEX derivados para um espaço perceptual, com categorias que podem se sobrepor;
+- tratar Summer, Spring, Winter e Fall como atmosferas visuais sazonais, não como análise de coloração pessoal;
+- evitar a repetição da mesma caneta dentro da paleta;
+- oferecer um cadeado por posição para preservar cores enquanto apenas as demais são sorteadas novamente;
+- limpar a paleta e todos os cadeados quando quantidade, set ou estilo forem alterados.
+
+A primeira versão da Palette não precisa salvar resultados. A geração deve permanecer realmente aleatória dentro dos filtros escolhidos, sem algoritmo adicional de harmonia.
+
+## Evolução posterior — paletas favoritas
+
+- Salvar paletas como favoritas no próprio aparelho;
+- reabrir uma paleta salva;
+- remover favoritos;
+- manter todo o armazenamento offline.
+
+## Melhoria de navegação — sets
+
+- Tornar as pills de sets da tela de detalhes clicáveis;
+- ao selecionar uma pill, voltar para a aba Converter e abrir diretamente a listagem do set correspondente.
+

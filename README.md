@@ -58,8 +58,8 @@ O projeto requer JDK 21, Android SDK 36 e Xcode para o target iOS. Se o SDK não
 
 Para executar no iOS, abra `iosApp/iosApp.xcodeproj` no Xcode. O APK debug é gerado em `androidApp/build/outputs/apk/debug/androidApp-debug.apk`.
 
-## Próxima evolução
+## Roadmap
 
-Sets e memberships já são entidades normalizadas no JSON e no domínio. Uma próxima versão pode filtrar ou navegar por set sem migrar o formato do catálogo.
+O MVP está concluído. As próximas ideias — incluindo o gerador de paletas, favoritos e melhorias na navegação por sets — estão registradas no [roadmap do projeto](ROADMAP.md).
 
 Projeto não oficial, sem vínculo com Ohuhu ou Copic.
