@@ -5,6 +5,7 @@ __pycache__/
 *.pyc
 catalog/local/
 .gradle/
+.kotlin/
 build/
 **/build/
 local.properties

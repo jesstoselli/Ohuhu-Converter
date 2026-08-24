@@ -11,11 +11,11 @@ O Ohuhu Converter continuará sendo um aplicativo comunitário, offline e compar
 - tema claro, identidade visual Ohuhu, splash screen e ícone do app;
 - catálogo e funcionalidades totalmente offline.
 
-## Próxima evolução — Palette
+## Palette — concluída
 
 Adicionar uma segunda área ao app por meio de uma barra de navegação inferior com as abas **Converter** e **Palette**.
 
-A aba Palette deverá:
+A aba Palette permite:
 
 - gerar paletas aleatórias usando apenas marcadores presentes no catálogo;
 - permitir escolher a quantidade de cores;
@@ -27,7 +27,7 @@ A aba Palette deverá:
 - oferecer um cadeado por posição para preservar cores enquanto apenas as demais são sorteadas novamente;
 - limpar a paleta e todos os cadeados quando quantidade, set ou estilo forem alterados.
 
-A primeira versão da Palette não precisa salvar resultados. A geração deve permanecer realmente aleatória dentro dos filtros escolhidos, sem algoritmo adicional de harmonia.
+A geração permanece realmente aleatória dentro dos filtros escolhidos, sem algoritmo adicional de harmonia. O salvamento fica para uma evolução posterior.
 
 ## Evolução posterior — paletas favoritas
 
@@ -40,4 +40,3 @@ A primeira versão da Palette não precisa salvar resultados. A geração deve p
 
 - Tornar as pills de sets da tela de detalhes clicáveis;
 - ao selecionar uma pill, voltar para a aba Converter e abrir diretamente a listagem do set correspondente.
-

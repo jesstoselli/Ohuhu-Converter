@@ -8,6 +8,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -28,6 +32,9 @@ import com.jesstoselli.ohuhuconverter.domain.Catalog
 import com.jesstoselli.ohuhuconverter.feature.about.AboutScreen
 import com.jesstoselli.ohuhuconverter.feature.detail.MarkerDetailScreen
 import com.jesstoselli.ohuhuconverter.feature.detail.MarkerDetailStateFactory
+import com.jesstoselli.ohuhuconverter.feature.palette.PaletteGenerator
+import com.jesstoselli.ohuhuconverter.feature.palette.PaletteScreen
+import com.jesstoselli.ohuhuconverter.feature.palette.PaletteStateHolder
 import com.jesstoselli.ohuhuconverter.feature.search.SearchScreen
 import com.jesstoselli.ohuhuconverter.feature.search.SearchStateHolder
 import com.jesstoselli.ohuhuconverter.feature.sets.MarkerSetBrowserFactory
@@ -38,7 +45,9 @@ import com.jesstoselli.ohuhuconverter.search.SearchIndex
 import ohuhuconverter.shared.generated.resources.Res
 import ohuhuconverter.shared.generated.resources.catalog_error_body
 import ohuhuconverter.shared.generated.resources.catalog_error_title
+import ohuhuconverter.shared.generated.resources.converter_tab
 import ohuhuconverter.shared.generated.resources.loading_catalog
+import ohuhuconverter.shared.generated.resources.palette_tab
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -77,6 +86,10 @@ private fun ReadyApp(catalog: Catalog) {
     val searchHolder = remember(catalog) { SearchStateHolder(SearchIndex(catalog)) }
     val detailFactory = remember(catalog) { MarkerDetailStateFactory(catalog) }
     val setBrowserState = remember(catalog) { MarkerSetBrowserFactory(catalog).create() }
+    val paletteGenerator = remember(catalog) { PaletteGenerator(catalog) }
+    val paletteHolder = remember(catalog) { PaletteStateHolder(paletteGenerator) }
+    var selectedRootTabName by rememberSaveable { mutableStateOf(RootTab.Converter.name) }
+    val selectedRootTab = RootTab.valueOf(selectedRootTabName)
     val clipboard = rememberClipboardWriter()
     val colorHexByMarkerId = remember(catalog) {
         buildMap {
@@ -87,33 +100,85 @@ private fun ReadyApp(catalog: Catalog) {
         }
     }
 
-    BackHandler(enabled = navigator.canGoBack) {
-        navigator.goBack()
+    BackHandler(enabled = navigator.canGoBack || selectedRootTab == RootTab.Palette) {
+        if (navigator.canGoBack) navigator.goBack() else selectedRootTabName = RootTab.Converter.name
     }
 
     val current = navigator.current
-    saveableStateHolder.SaveableStateProvider(current.saveableStateKey) {
-        when (current) {
-            Destination.Search -> SearchScreen(
-                state = searchHolder.state,
-                setBrowserState = setBrowserState,
-                colorHexByMarkerId = colorHexByMarkerId,
-                onQueryChanged = searchHolder::updateQuery,
-                onMarkerSelected = navigator::openDetail,
-                onAbout = navigator::openAbout,
-            )
-            Destination.About -> AboutScreen(
-                catalogVersion = catalog.metadata.catalogVersion,
-                onBack = { navigator.goBack() },
-            )
-            is Destination.Detail -> MarkerDetailScreen(
-                state = detailFactory.create(current.markerId),
-                clipboardWriter = clipboard,
-                onBack = { navigator.goBack() },
-                onMarkerSelected = navigator::openDetail,
-            )
+    Scaffold(
+        bottomBar = {
+            if (current == Destination.Search) {
+                RootNavigationBar(
+                    selected = selectedRootTab,
+                    onSelected = { selectedRootTabName = it.name },
+                )
+            }
+        },
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { contentPadding ->
+        Box(modifier = Modifier.fillMaxSize().padding(contentPadding)) {
+            if (current == Destination.Search) {
+                saveableStateHolder.SaveableStateProvider("root:${selectedRootTab.name}") {
+                    when (selectedRootTab) {
+                        RootTab.Converter -> SearchScreen(
+                            state = searchHolder.state,
+                            setBrowserState = setBrowserState,
+                            colorHexByMarkerId = colorHexByMarkerId,
+                            onQueryChanged = searchHolder::updateQuery,
+                            onMarkerSelected = navigator::openDetail,
+                            onAbout = navigator::openAbout,
+                        )
+                        RootTab.Palette -> PaletteScreen(
+                            holder = paletteHolder,
+                            sets = paletteGenerator.sets,
+                        )
+                    }
+                }
+            } else {
+                saveableStateHolder.SaveableStateProvider(current.saveableStateKey) {
+                    when (current) {
+                        Destination.Search -> Unit
+                        Destination.About -> AboutScreen(
+                            catalogVersion = catalog.metadata.catalogVersion,
+                            onBack = { navigator.goBack() },
+                        )
+                        is Destination.Detail -> MarkerDetailScreen(
+                            state = detailFactory.create(current.markerId),
+                            clipboardWriter = clipboard,
+                            onBack = { navigator.goBack() },
+                            onMarkerSelected = navigator::openDetail,
+                        )
+                    }
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun RootNavigationBar(
+    selected: RootTab,
+    onSelected: (RootTab) -> Unit,
+) {
+    NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+        NavigationBarItem(
+            selected = selected == RootTab.Converter,
+            onClick = { onSelected(RootTab.Converter) },
+            icon = { Text("⇄", style = MaterialTheme.typography.titleMedium) },
+            label = { Text(stringResource(Res.string.converter_tab)) },
+        )
+        NavigationBarItem(
+            selected = selected == RootTab.Palette,
+            onClick = { onSelected(RootTab.Palette) },
+            icon = { Text("▥", style = MaterialTheme.typography.titleMedium) },
+            label = { Text(stringResource(Res.string.palette_tab)) },
+        )
+    }
+}
+
+private enum class RootTab {
+    Converter,
+    Palette,
 }
 
 private val Destination.saveableStateKey: String
