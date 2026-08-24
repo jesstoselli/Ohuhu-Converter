@@ -21,6 +21,10 @@ internal class AppNavigator {
         backStack += Destination.About
     }
 
+    fun openFavoriteDetail(favoriteId: String) {
+        backStack += Destination.FavoriteDetail(favoriteId)
+    }
+
     fun goBack(): Boolean {
         if (!canGoBack) return false
         backStack = backStack.dropLast(1)
@@ -32,4 +36,5 @@ internal sealed interface Destination {
     data object Search : Destination
     data object About : Destination
     data class Detail(val markerId: String) : Destination
+    data class FavoriteDetail(val favoriteId: String) : Destination
 }

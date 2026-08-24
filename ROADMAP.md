@@ -29,12 +29,13 @@ A aba Palette permite:
 
 A geração permanece realmente aleatória dentro dos filtros escolhidos, sem algoritmo adicional de harmonia. O salvamento fica para uma evolução posterior.
 
-## Evolução posterior — paletas favoritas
+## Paletas favoritas — concluído
 
-- Salvar paletas como favoritas no próprio aparelho;
-- reabrir uma paleta salva;
-- remover favoritos;
-- manter todo o armazenamento offline.
+- salvar paletas completas como favoritas no próprio aparelho;
+- nomear opcionalmente e impedir duplicatas;
+- visualizar, reutilizar e remover paletas salvas;
+- restaurar filtros e cores bloqueadas na aba Palette;
+- manter todo o armazenamento offline em Android e iOS.
 
 ## Melhoria de navegação — sets
 

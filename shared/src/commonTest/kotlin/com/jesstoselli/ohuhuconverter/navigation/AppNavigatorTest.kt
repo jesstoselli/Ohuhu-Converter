@@ -39,4 +39,15 @@ class AppNavigatorTest {
         assertTrue(navigator.goBack())
         assertEquals(Destination.Detail("ohuhu_current:b05"), navigator.current)
     }
+
+    @Test
+    fun favoriteDetailReturnsToRoot() {
+        val navigator = AppNavigator()
+
+        navigator.openFavoriteDetail("favorite-1")
+
+        assertEquals(Destination.FavoriteDetail("favorite-1"), navigator.current)
+        assertTrue(navigator.goBack())
+        assertEquals(Destination.Search, navigator.current)
+    }
 }
