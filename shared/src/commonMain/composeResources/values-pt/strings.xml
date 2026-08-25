@@ -50,8 +50,11 @@
     <string name="catalog_version_label">Catálogo %1$s</string>
     <string name="loading_catalog">Abrindo catálogo offline…</string>
     <string name="converter_tab">Conversor</string>
+    <string name="sets_tab">Sets</string>
     <string name="palette_tab">Paleta</string>
     <string name="favorites_tab">Favoritos</string>
+    <string name="sets_title_screen">Sets de marcadores</string>
+    <string name="sets_intro">Veja todos os códigos atuais da Ohuhu disponíveis em cada set.</string>
     <string name="palette_title">Paleta</string>
     <string name="palette_intro">Gere uma paleta aleatória a partir do set e do estilo escolhidos.</string>
     <string name="palette_size">Tamanho da paleta</string>

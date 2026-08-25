@@ -39,8 +39,11 @@ A geração permanece realmente aleatória dentro dos filtros escolhidos, sem al
 
 ## Melhoria de navegação — sets — concluída
 
+- adicionar uma aba **Sets** à navegação inferior;
+- manter no **Converter** a busca por código ou nome e a busca pela cor HEX mais próxima;
+- concentrar na aba Sets a navegação pelas cores de cada conjunto;
 - Tornar as pills de sets da tela de detalhes clicáveis;
-- ao selecionar uma pill, voltar para a aba Converter e abrir diretamente a listagem do set correspondente.
+- ao selecionar uma pill, abrir diretamente o conjunto correspondente na aba Sets.
 
 ## Busca por proximidade — concluída
 

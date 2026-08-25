@@ -46,6 +46,7 @@ import com.jesstoselli.ohuhuconverter.feature.palette.PaletteStateHolder
 import com.jesstoselli.ohuhuconverter.feature.search.SearchScreen
 import com.jesstoselli.ohuhuconverter.feature.search.SearchStateHolder
 import com.jesstoselli.ohuhuconverter.feature.sets.MarkerSetBrowserFactory
+import com.jesstoselli.ohuhuconverter.feature.sets.SetsScreen
 import com.jesstoselli.ohuhuconverter.navigation.AppNavigator
 import com.jesstoselli.ohuhuconverter.navigation.Destination
 import com.jesstoselli.ohuhuconverter.platform.rememberClipboardWriter
@@ -60,6 +61,7 @@ import ohuhuconverter.shared.generated.resources.favorite_automatic_name
 import ohuhuconverter.shared.generated.resources.favorites_tab
 import ohuhuconverter.shared.generated.resources.loading_catalog
 import ohuhuconverter.shared.generated.resources.palette_tab
+import ohuhuconverter.shared.generated.resources.sets_tab
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -149,16 +151,20 @@ private fun ReadyApp(catalog: Catalog) {
                     when (selectedRootTab) {
                         RootTab.Converter -> SearchScreen(
                             state = searchHolder.state,
-                            setBrowserState = setBrowserState,
                             colorHexByMarkerId = colorHexByMarkerId,
-                            selectedSetId = selectedSetId,
-                            onSetSelected = { selectedSetId = it },
                             nearestColorState = nearestColorHolder.state,
                             onNearestQueryChanged = nearestColorHolder::updateQuery,
                             onFindNearest = nearestColorHolder::search,
                             onQueryChanged = searchHolder::updateQuery,
                             onMarkerSelected = navigator::openDetail,
                             onAbout = navigator::openAbout,
+                        )
+                        RootTab.Sets -> SetsScreen(
+                            state = setBrowserState,
+                            selectedSetId = selectedSetId,
+                            colorHexByMarkerId = colorHexByMarkerId,
+                            onSetSelected = { selectedSetId = it },
+                            onMarkerSelected = navigator::openDetail,
                         )
                         RootTab.Palette -> PaletteScreen(
                             holder = paletteHolder,
@@ -193,8 +199,7 @@ private fun ReadyApp(catalog: Catalog) {
                             onMarkerSelected = navigator::openDetail,
                             onSetSelected = { setId ->
                                 selectedSetId = setId
-                                searchHolder.updateQuery("")
-                                selectedRootTabName = RootTab.Converter.name
+                                selectedRootTabName = RootTab.Sets.name
                                 navigator.returnToSearch()
                             },
                         )
@@ -253,6 +258,13 @@ private fun RootNavigationBar(
             colors = itemColors,
         )
         NavigationBarItem(
+            selected = selected == RootTab.Sets,
+            onClick = { onSelected(RootTab.Sets) },
+            icon = { Text("▦", style = MaterialTheme.typography.titleMedium) },
+            label = { Text(stringResource(Res.string.sets_tab)) },
+            colors = itemColors,
+        )
+        NavigationBarItem(
             selected = selected == RootTab.Palette,
             onClick = { onSelected(RootTab.Palette) },
             icon = { Text("▥", style = MaterialTheme.typography.titleMedium) },
@@ -271,6 +283,7 @@ private fun RootNavigationBar(
 
 private enum class RootTab {
     Converter,
+    Sets,
     Palette,
     Favorites,
 }
