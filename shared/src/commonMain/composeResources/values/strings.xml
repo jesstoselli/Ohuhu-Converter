@@ -13,6 +13,16 @@
     <string name="landing_title">Three codes, one search</string>
     <string name="landing_body">Find a color by its current Ohuhu code, former code, Copic reference, or name.</string>
     <string name="browse_sets_title">Explore by set</string>
+    <string name="nearest_title">Find the closest markers</string>
+    <string name="nearest_intro">Enter a digital color to compare it with the Ohuhu catalog.</string>
+    <string name="nearest_hex_hint">HEX color</string>
+    <string name="nearest_hex_invalid">Enter six hexadecimal digits, such as #8FD3D8.</string>
+    <string name="find_nearest_action">Find closest colors</string>
+    <string name="nearest_results_title">Closest colors</string>
+    <string name="nearest_former_code">Former code: %1$s</string>
+    <string name="nearest_copic_reference">Copic reference: %1$s</string>
+    <string name="nearest_distance">ΔE %1$s</string>
+    <string name="nearest_disclaimer">Digital proximity may differ from ink on paper because of lighting, paper, and layering.</string>
     <string name="set_color_count">%1$d colors</string>
     <string name="current_ohuhu_group">Ohuhu · current code</string>
     <string name="former_ohuhu_group">Ohuhu · former code</string>

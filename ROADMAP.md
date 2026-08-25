@@ -41,3 +41,16 @@ A geração permanece realmente aleatória dentro dos filtros escolhidos, sem al
 
 - Tornar as pills de sets da tela de detalhes clicáveis;
 - ao selecionar uma pill, voltar para a aba Converter e abrir diretamente a listagem do set correspondente.
+
+## Busca por proximidade — concluída
+
+- receber uma cor HEX e encontrar os cinco marcadores Ohuhu digitalmente mais próximos;
+- comparar as cores no espaço perceptual CIE Lab usando CIEDE2000;
+- exibir código atual, código antigo, referências direcionais Copic e distância ΔE;
+- funcionar totalmente offline em Android e iOS;
+- deixar explícito que a proximidade digital não garante o mesmo resultado da tinta no papel.
+
+### Evoluções futuras
+
+- adicionar um seletor visual de cor;
+- permitir restringir os resultados a um set específico.

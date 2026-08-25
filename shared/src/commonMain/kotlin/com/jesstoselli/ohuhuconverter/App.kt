@@ -37,6 +37,8 @@ import com.jesstoselli.ohuhuconverter.feature.favorites.FavoriteDetailScreen
 import com.jesstoselli.ohuhuconverter.feature.favorites.FavoritePaletteRepository
 import com.jesstoselli.ohuhuconverter.feature.favorites.FavoritesScreen
 import com.jesstoselli.ohuhuconverter.feature.favorites.FavoritesStateHolder
+import com.jesstoselli.ohuhuconverter.feature.nearest.NearestColorFinder
+import com.jesstoselli.ohuhuconverter.feature.nearest.NearestColorStateHolder
 import com.jesstoselli.ohuhuconverter.feature.palette.PaletteGenerator
 import com.jesstoselli.ohuhuconverter.feature.palette.PaletteScreen
 import com.jesstoselli.ohuhuconverter.feature.palette.PaletteSettings
@@ -101,6 +103,7 @@ private fun ReadyApp(catalog: Catalog) {
     val detailFactory = remember(catalog) { MarkerDetailStateFactory(catalog) }
     val setBrowserState = remember(catalog) { MarkerSetBrowserFactory(catalog).create() }
     val paletteGenerator = remember(catalog) { PaletteGenerator(catalog) }
+    val nearestColorHolder = remember(catalog) { NearestColorStateHolder(NearestColorFinder(catalog)) }
     val paletteHolder = remember(catalog) { PaletteStateHolder(paletteGenerator) }
     val favoriteStorage = rememberFavoritePaletteStorage()
     val favoriteRepository = remember(favoriteStorage) {
@@ -150,6 +153,9 @@ private fun ReadyApp(catalog: Catalog) {
                             colorHexByMarkerId = colorHexByMarkerId,
                             selectedSetId = selectedSetId,
                             onSetSelected = { selectedSetId = it },
+                            nearestColorState = nearestColorHolder.state,
+                            onNearestQueryChanged = nearestColorHolder::updateQuery,
+                            onFindNearest = nearestColorHolder::search,
                             onQueryChanged = searchHolder::updateQuery,
                             onMarkerSelected = navigator::openDetail,
                             onAbout = navigator::openAbout,

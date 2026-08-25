@@ -31,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.jesstoselli.ohuhuconverter.domain.MarkerSystem
+import com.jesstoselli.ohuhuconverter.feature.nearest.NearestColorSection
+import com.jesstoselli.ohuhuconverter.feature.nearest.NearestColorUiState
 import com.jesstoselli.ohuhuconverter.feature.sets.MarkerSetBrowserState
 import com.jesstoselli.ohuhuconverter.search.SearchGroup
 import ohuhuconverter.shared.generated.resources.Res
@@ -60,6 +62,9 @@ fun SearchScreen(
     colorHexByMarkerId: Map<String, String>,
     selectedSetId: String?,
     onSetSelected: (String) -> Unit,
+    nearestColorState: NearestColorUiState,
+    onNearestQueryChanged: (String) -> Unit,
+    onFindNearest: () -> Unit,
     onQueryChanged: (String) -> Unit,
     onMarkerSelected: (String) -> Unit,
     onAbout: () -> Unit,
@@ -123,6 +128,9 @@ fun SearchScreen(
                 listState = setListState,
                 selectorState = setSelectorState,
                 onSetSelected = onSetSelected,
+                nearestColorState = nearestColorState,
+                onNearestQueryChanged = onNearestQueryChanged,
+                onFindNearest = onFindNearest,
                 onMarkerSelected = onMarkerSelected,
             )
             SearchContent.NoResults -> NoResultsContent()
@@ -143,6 +151,9 @@ private fun LandingContent(
     listState: LazyListState,
     selectorState: LazyListState,
     onSetSelected: (String) -> Unit,
+    nearestColorState: NearestColorUiState,
+    onNearestQueryChanged: (String) -> Unit,
+    onFindNearest: () -> Unit,
     onMarkerSelected: (String) -> Unit,
 ) {
     val selectedListing = selectedSetId?.let(state::listing) ?: state.listings.firstOrNull()
@@ -171,6 +182,15 @@ private fun LandingContent(
             }
         }
         item(key = "sets-heading") {
+            NearestColorSection(
+                state = nearestColorState,
+                onQueryChanged = onNearestQueryChanged,
+                onSearch = onFindNearest,
+                onMarkerSelected = onMarkerSelected,
+                modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
+            )
+        }
+        item(key = "sets-heading-label") {
             Text(
                 text = stringResource(Res.string.browse_sets_title),
                 modifier = Modifier.padding(top = 14.dp),

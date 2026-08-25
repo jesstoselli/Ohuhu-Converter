@@ -13,6 +13,16 @@
     <string name="landing_title">Três códigos, uma busca</string>
     <string name="landing_body">Encontre uma cor pelo código Ohuhu atual, código antigo, referência Copic ou nome.</string>
     <string name="browse_sets_title">Explorar por set</string>
+    <string name="nearest_title">Encontrar marcadores próximos</string>
+    <string name="nearest_intro">Digite uma cor digital para compará-la com o catálogo Ohuhu.</string>
+    <string name="nearest_hex_hint">Cor HEX</string>
+    <string name="nearest_hex_invalid">Digite seis caracteres hexadecimais, como #8FD3D8.</string>
+    <string name="find_nearest_action">Encontrar cores próximas</string>
+    <string name="nearest_results_title">Cores mais próximas</string>
+    <string name="nearest_former_code">Código antigo: %1$s</string>
+    <string name="nearest_copic_reference">Referência Copic: %1$s</string>
+    <string name="nearest_distance">ΔE %1$s</string>
+    <string name="nearest_disclaimer">A proximidade digital pode diferir da tinta no papel por causa da iluminação, do papel e das camadas.</string>
     <string name="set_color_count">%1$d cores</string>
     <string name="current_ohuhu_group">Ohuhu · código atual</string>
     <string name="former_ohuhu_group">Ohuhu · código antigo</string>
