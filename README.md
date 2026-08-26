@@ -2,9 +2,9 @@
 
 A community-driven, fully offline app for looking up current Ohuhu Honolulu codes, former codes, and directional Copic references. Its Compose Multiplatform interface is shared between Android and iOS.
 
-Catalog version `1.0.0` includes:
+Catalog version `1.0.1` includes:
 
-- 341 Ohuhu colors with HEX, RGB, CMYK, and brightness values;
+- 344 Ohuhu colors with HEX, RGB, CMYK, and brightness values;
 - 1,076 marker identities across the three code systems;
 - 648 directional references between Copic and Ohuhu;
 - 15 Ohuhu sets and 1,408 marker-to-set memberships.
@@ -34,12 +34,12 @@ Then run:
 
 ```bash
 python3 -m tools.catalog.generate \
-  --xlsx "/path/to/Ohuhu_341_Honolulu_OldAndNewCodes_with_sets.xlsx" \
+  --xlsx "/path/to/Ohuhu_341_Honolulu_OldAndNewCodes_with_sets_completed.xlsx" \
   --pdf "/path/to/854428952-Copic-Ohuhu-Honolulu-Cross-Reference.pdf" \
   --corrections catalog/overrides/corrections.json \
   --output catalog/generated \
-  --catalog-version 1.0.0 \
-  --generated-at 2026-08-23T00:00:00Z
+  --catalog-version 1.0.1 \
+  --generated-at 2026-08-26T00:00:00Z
 ```
 
 Validate the catalog pipeline independently with:
