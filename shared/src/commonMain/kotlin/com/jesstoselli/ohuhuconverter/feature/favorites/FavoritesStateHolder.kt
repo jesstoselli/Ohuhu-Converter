@@ -11,6 +11,7 @@ enum class FavoritesMessage {
     Saved,
     Duplicate,
     StorageError,
+    TooFewColors,
 }
 
 data class FavoritesUiState(
@@ -32,7 +33,10 @@ class FavoritesStateHolder(
             ?.plus(1) ?: 1
 
     fun save(palette: PaletteUiState, customName: String?) {
-        if (palette.slots.isEmpty()) return
+        if (palette.slots.size < 3) {
+            state = state.copy(message = FavoritesMessage.TooFewColors)
+            return
+        }
         val result = repository.save(
             FavoritePaletteDraft(
                 customName = customName,

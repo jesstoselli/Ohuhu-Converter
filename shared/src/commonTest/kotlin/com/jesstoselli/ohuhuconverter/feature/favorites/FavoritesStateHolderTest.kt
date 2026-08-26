@@ -4,6 +4,7 @@ import com.jesstoselli.ohuhuconverter.feature.palette.PaletteGenerator
 import com.jesstoselli.ohuhuconverter.feature.palette.PaletteSettings
 import com.jesstoselli.ohuhuconverter.feature.palette.PaletteStateHolder
 import com.jesstoselli.ohuhuconverter.platform.FavoritePaletteStorage
+import com.jesstoselli.ohuhuconverter.paletteFixtureCatalog
 import com.jesstoselli.ohuhuconverter.searchFixtureCatalog
 import kotlin.random.Random
 import kotlin.test.Test
@@ -15,7 +16,7 @@ class FavoritesStateHolderTest {
     fun savesCurrentPaletteAndReportsDuplicate() {
         val storage = StateMemoryStorage()
         val repository = FavoritePaletteRepository(storage, now = { 100L })
-        val generator = PaletteGenerator(searchFixtureCatalog())
+        val generator = PaletteGenerator(paletteFixtureCatalog(3))
         val palette = PaletteStateHolder(generator, Random(1)).apply { generate() }
         val holder = FavoritesStateHolder(repository, generator)
 
@@ -32,7 +33,7 @@ class FavoritesStateHolderTest {
     fun failedRemovalKeepsFavoriteAndShowsError() {
         val storage = StateMemoryStorage()
         val repository = FavoritePaletteRepository(storage, now = { 100L })
-        val generator = PaletteGenerator(searchFixtureCatalog())
+        val generator = PaletteGenerator(paletteFixtureCatalog(3))
         val palette = PaletteStateHolder(generator, Random(1)).apply { generate() }
         val holder = FavoritesStateHolder(repository, generator)
         holder.save(palette.state, null)
@@ -56,6 +57,22 @@ class FavoritesStateHolderTest {
 
         val holder = FavoritesStateHolder(repository, PaletteGenerator(searchFixtureCatalog()))
 
+        assertTrue(holder.state.favorites.isEmpty())
+    }
+
+    @Test
+    fun requiresAtLeastThreeColorsToSave() {
+        val repository = FavoritePaletteRepository(StateMemoryStorage(), now = { 100L })
+        val generator = PaletteGenerator(searchFixtureCatalog())
+        val palette = PaletteStateHolder(generator, Random(1)).apply {
+            updateSize(1)
+            generate()
+        }
+        val holder = FavoritesStateHolder(repository, generator)
+
+        holder.save(palette.state, null)
+
+        assertEquals(FavoritesMessage.TooFewColors, holder.state.message)
         assertTrue(holder.state.favorites.isEmpty())
     }
 }

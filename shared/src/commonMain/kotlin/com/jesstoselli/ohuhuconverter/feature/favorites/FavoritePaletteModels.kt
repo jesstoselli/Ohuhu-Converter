@@ -13,6 +13,7 @@ data class FavoritePalette(
     val size: Int,
     val style: PaletteStyle,
     val setId: String? = null,
+    val collectionOnly: Boolean = false,
     val createdAtEpochMillis: Long,
 )
 

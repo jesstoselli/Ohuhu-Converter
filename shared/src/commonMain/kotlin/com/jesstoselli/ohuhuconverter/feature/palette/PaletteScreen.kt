@@ -55,6 +55,7 @@ import ohuhuconverter.shared.generated.resources.all_sets
 import ohuhuconverter.shared.generated.resources.cancel_action
 import ohuhuconverter.shared.generated.resources.generate_palette
 import ohuhuconverter.shared.generated.resources.favorite_duplicate
+import ohuhuconverter.shared.generated.resources.favorite_too_few
 import ohuhuconverter.shared.generated.resources.favorite_saved
 import ohuhuconverter.shared.generated.resources.favorites_storage_error
 import ohuhuconverter.shared.generated.resources.lock_color
@@ -104,6 +105,7 @@ fun PaletteScreen(
         FavoritesMessage.Saved -> stringResource(Res.string.favorite_saved)
         FavoritesMessage.Duplicate -> stringResource(Res.string.favorite_duplicate)
         FavoritesMessage.StorageError -> stringResource(Res.string.favorites_storage_error)
+        FavoritesMessage.TooFewColors -> stringResource(Res.string.favorite_too_few)
         null -> null
     }
     LaunchedEffect(saveMessage) {

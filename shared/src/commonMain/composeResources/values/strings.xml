@@ -74,6 +74,7 @@
     <string name="favorite_automatic_name">Palette %1$d</string>
     <string name="favorite_saved">Palette saved</string>
     <string name="favorite_duplicate">This palette is already in Favorites</string>
+    <string name="favorite_too_few">Add at least 3 colors before saving.</string>
     <string name="favorites_storage_error">The favorites could not be updated</string>
     <string name="favorites_title">Favorites</string>
     <string name="favorites_intro">Your saved palettes stay on this device.</string>

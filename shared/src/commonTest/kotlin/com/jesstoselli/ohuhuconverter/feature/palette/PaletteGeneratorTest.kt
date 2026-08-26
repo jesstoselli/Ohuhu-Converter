@@ -1,6 +1,7 @@
 package com.jesstoselli.ohuhuconverter.feature.palette
 
 import com.jesstoselli.ohuhuconverter.searchFixtureCatalog
+import com.jesstoselli.ohuhuconverter.paletteFixtureCatalog
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -22,7 +23,7 @@ class PaletteGeneratorTest {
     }
 
     @Test
-    fun changingAFilterClearsPaletteAndLocks() {
+    fun changingAFilterPreservesLockedColors() {
         val holder = PaletteStateHolder(PaletteGenerator(searchFixtureCatalog()), Random(1))
         holder.updateSize(2)
         holder.generate()
@@ -31,7 +32,8 @@ class PaletteGeneratorTest {
 
         holder.updateStyle(PaletteStyle.Cold)
 
-        assertTrue(holder.state.slots.isEmpty())
+        assertEquals(1, holder.state.slots.size)
+        assertTrue(holder.state.slots.single().locked)
         assertFalse(holder.state.notEnoughColors)
     }
 
@@ -75,5 +77,42 @@ class PaletteGeneratorTest {
         assertEquals(settings, holder.state.settings)
         assertEquals(listOf("ohuhu_current:b03"), holder.state.slots.map { it.entry.marker.id })
         assertTrue(holder.state.slots.all { it.locked })
+    }
+
+    @Test
+    fun manualColorIsLockedAndGenerationFillsRemainingSlots() {
+        val generator = PaletteGenerator(paletteFixtureCatalog(4))
+        val holder = PaletteStateHolder(generator, Random(1))
+
+        assertEquals(AddToPaletteResult.Added, holder.addLocked("ohuhu_current:c1"))
+        holder.updateSize(3)
+        holder.generate()
+
+        assertEquals(3, holder.state.slots.size)
+        assertEquals("ohuhu_current:c1", holder.state.slots.first().entry.marker.id)
+        assertTrue(holder.state.slots.first().locked)
+    }
+
+    @Test
+    fun rejectsDuplicateAndNinthColor() {
+        val holder = PaletteStateHolder(PaletteGenerator(paletteFixtureCatalog(9)), Random(1))
+
+        assertEquals(AddToPaletteResult.Added, holder.addLocked("ohuhu_current:c1"))
+        assertEquals(AddToPaletteResult.Duplicate, holder.addLocked("ohuhu_current:c1"))
+        (2..8).forEach { holder.addLocked("ohuhu_current:c$it") }
+
+        assertEquals(AddToPaletteResult.Full, holder.addLocked("ohuhu_current:c9"))
+    }
+
+    @Test
+    fun collectionOnlyGenerationUsesOwnedMarkers() {
+        val holder = PaletteStateHolder(PaletteGenerator(paletteFixtureCatalog(4)), Random(1))
+        holder.updateSize(2)
+        holder.updateOwnedMarkerIds(setOf("ohuhu_current:c2", "ohuhu_current:c4"))
+        holder.updateCollectionOnly(true)
+
+        holder.generate()
+
+        assertEquals(setOf("ohuhu_current:c2", "ohuhu_current:c4"), holder.state.slots.map { it.entry.marker.id }.toSet())
     }
 }

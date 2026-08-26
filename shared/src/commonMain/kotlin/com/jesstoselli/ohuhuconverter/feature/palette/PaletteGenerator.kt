@@ -33,6 +33,7 @@ data class PaletteSettings(
     val size: Int = 5,
     val style: PaletteStyle = PaletteStyle.All,
     val setId: String? = null,
+    val collectionOnly: Boolean = false,
 )
 
 data class PaletteEntry(
@@ -50,46 +51,151 @@ data class PaletteUiState(
     val settings: PaletteSettings = PaletteSettings(),
     val slots: List<PaletteSlot> = emptyList(),
     val notEnoughColors: Boolean = false,
+    val message: PaletteMessage? = null,
 )
+
+enum class AddToPaletteResult { Added, Duplicate, Full, Missing, StorageError }
+
+enum class PaletteMessage { Duplicate, Full, Missing, StorageError, NotEnoughColors }
 
 class PaletteStateHolder(
     private val generator: PaletteGenerator,
     private val random: Random = Random.Default,
+    private val repository: PaletteDraftRepository? = null,
 ) {
-    var state by mutableStateOf(PaletteUiState())
+    private var ownedMarkerIds: Set<String> = emptySet()
+
+    var state by mutableStateOf(loadState())
         private set
 
-    fun updateSize(size: Int) = reset(state.settings.copy(size = size))
+    fun updateSize(size: Int) {
+        val minimum = state.slots.count { it.locked }.coerceAtLeast(1)
+        val target = size.coerceIn(minimum, MAX_COLORS)
+        persist(state.copy(settings = state.settings.copy(size = target), slots = state.slots.trimTo(target)))
+    }
 
-    fun updateStyle(style: PaletteStyle) = reset(state.settings.copy(style = style))
+    fun updateStyle(style: PaletteStyle) = updateFilter(state.settings.copy(style = style))
 
-    fun updateSet(setId: String?) = reset(state.settings.copy(setId = setId))
+    fun updateSet(setId: String?) = updateFilter(state.settings.copy(setId = setId))
+
+    fun updateCollectionOnly(enabled: Boolean) = updateFilter(state.settings.copy(collectionOnly = enabled))
+
+    fun updateOwnedMarkerIds(markerIds: Set<String>) {
+        ownedMarkerIds = markerIds
+        if (state.settings.collectionOnly) updateFilter(state.settings)
+    }
 
     fun generate() {
-        val result = generator.generate(state.settings, state.slots, random)
-        state = state.copy(
+        val result = generator.generate(state.settings, state.slots, random, ownedMarkerIds)
+        val notEnough = result.slots.size < state.settings.size
+        persist(state.copy(
             slots = result.slots,
-            notEnoughColors = result.slots.size < state.settings.size,
-        )
+            notEnoughColors = notEnough,
+            message = if (notEnough) PaletteMessage.NotEnoughColors else null,
+        ))
     }
 
     fun toggleLock(index: Int) {
-        state = state.copy(
+        persist(state.copy(
             slots = state.slots.mapIndexed { slotIndex, slot ->
                 if (slotIndex == index) slot.copy(locked = !slot.locked) else slot
             },
+        ))
+    }
+
+    fun addLocked(markerId: String): AddToPaletteResult {
+        val entry = generator.resolveEntry(markerId)
+            ?: return reject(AddToPaletteResult.Missing, PaletteMessage.Missing)
+        if (state.slots.any { it.entry.marker.id == markerId }) {
+            return reject(AddToPaletteResult.Duplicate, PaletteMessage.Duplicate)
+        }
+        if (state.slots.size >= MAX_COLORS) return reject(AddToPaletteResult.Full, PaletteMessage.Full)
+        val slots = state.slots + PaletteSlot(entry, locked = true)
+        val updated = state.copy(
+            settings = state.settings.copy(size = maxOf(state.settings.size, slots.size)),
+            slots = slots,
+            notEnoughColors = false,
+            message = null,
         )
+        return if (persist(updated)) AddToPaletteResult.Added else AddToPaletteResult.StorageError
+    }
+
+    fun remove(index: Int) {
+        if (index !in state.slots.indices) return
+        persist(state.copy(slots = state.slots.filterIndexed { slotIndex, _ -> slotIndex != index }))
+    }
+
+    fun clear() = persist(state.copy(slots = emptyList(), notEnoughColors = false, message = null))
+
+    fun clearMessage() {
+        state = state.copy(message = null)
     }
 
     fun restore(settings: PaletteSettings, entries: List<PaletteEntry>) {
-        state = PaletteUiState(
-            settings = settings,
+        persist(PaletteUiState(
+            settings = settings.copy(size = maxOf(settings.size, entries.size).coerceAtMost(MAX_COLORS)),
             slots = entries.map { PaletteSlot(entry = it, locked = true) },
+        ))
+    }
+
+    private fun updateFilter(settings: PaletteSettings) {
+        persist(state.copy(
+            settings = settings,
+            slots = state.slots.filter { it.locked },
+            notEnoughColors = false,
+            message = null,
+        ))
+    }
+
+    private fun loadState(): PaletteUiState {
+        val draft = repository?.draft ?: return PaletteUiState()
+        val slots = draft.slots.take(MAX_COLORS).mapNotNull { saved ->
+            generator.resolveEntry(saved.markerId)?.let { PaletteSlot(it, saved.locked) }
+        }
+        val minimumSize = maxOf(1, slots.size, slots.count { it.locked })
+        return PaletteUiState(
+            settings = PaletteSettings(
+                size = draft.size.coerceIn(minimumSize, MAX_COLORS),
+                style = draft.style,
+                setId = draft.setId,
+                collectionOnly = draft.collectionOnly,
+            ),
+            slots = slots,
         )
     }
 
-    private fun reset(settings: PaletteSettings) {
-        state = PaletteUiState(settings = settings)
+    private fun persist(updated: PaletteUiState): Boolean {
+        state = updated
+        val stored = repository?.replace(updated.toDraft()) ?: true
+        if (!stored) state = state.copy(message = PaletteMessage.StorageError)
+        return stored
+    }
+
+    private fun reject(result: AddToPaletteResult, message: PaletteMessage): AddToPaletteResult {
+        state = state.copy(message = message)
+        return result
+    }
+
+    private fun PaletteUiState.toDraft() = PaletteDraftEnvelope(
+        size = settings.size,
+        style = settings.style,
+        setId = settings.setId,
+        collectionOnly = settings.collectionOnly,
+        slots = slots.map { PaletteDraftSlot(it.entry.marker.id, it.locked) },
+    )
+
+    private fun List<PaletteSlot>.trimTo(size: Int): List<PaletteSlot> {
+        val result = toMutableList()
+        while (result.size > size) {
+            val removable = result.indexOfLast { !it.locked }
+            if (removable == -1) break
+            result.removeAt(removable)
+        }
+        return result
+    }
+
+    private companion object {
+        const val MAX_COLORS = 8
     }
 }
 
@@ -114,10 +220,13 @@ class PaletteGenerator(catalog: Catalog) {
 
     fun resolveEntries(markerIds: List<String>): List<PaletteEntry> = markerIds.mapNotNull(entriesByMarkerId::get)
 
+    fun resolveEntry(markerId: String): PaletteEntry? = entriesByMarkerId[markerId]
+
     fun generate(
         settings: PaletteSettings,
         previous: List<PaletteSlot>,
         random: Random,
+        ownedMarkerIds: Set<String> = emptySet(),
     ): PaletteGenerationResult {
         val lockedByIndex = previous.mapIndexedNotNull { index, slot ->
             if (slot.locked && index < settings.size) index to slot else null
@@ -127,6 +236,7 @@ class PaletteGenerator(catalog: Catalog) {
         val candidates = entries
             .asSequence()
             .filter { allowedIds == null || it.marker.id in allowedIds }
+            .filter { !settings.collectionOnly || it.marker.id in ownedMarkerIds }
             .filter { it.matches(settings.style) }
             .filterNot { it.marker.id in lockedIds }
             .shuffled(random)

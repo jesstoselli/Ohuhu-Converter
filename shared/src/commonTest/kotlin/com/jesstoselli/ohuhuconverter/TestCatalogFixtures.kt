@@ -54,3 +54,36 @@ val validCatalogJson =
 
 fun searchFixtureCatalog() =
     com.jesstoselli.ohuhuconverter.catalog.CatalogDecoder().decode(validCatalogJson)
+
+fun paletteFixtureCatalog(size: Int): com.jesstoselli.ohuhuconverter.domain.Catalog {
+    val markers = (1..size).map { index ->
+        com.jesstoselli.ohuhuconverter.domain.MarkerIdentity(
+            id = "ohuhu_current:c$index",
+            system = com.jesstoselli.ohuhuconverter.domain.MarkerSystem.OhuhuCurrent,
+            code = "C$index",
+            name = "Color $index",
+            reviewStatus = com.jesstoselli.ohuhuconverter.domain.ReviewStatus.Verified,
+            sourceOnly = false,
+        )
+    }
+    val colors = markers.mapIndexed { index, marker ->
+        com.jesstoselli.ohuhuconverter.domain.OhuhuColor(
+            id = "color:${marker.code}",
+            currentMarkerId = marker.id,
+            formerMarkerId = "former:${marker.code}",
+            hex = "#${(0x334455 + index * 0x050505).toString(16).padStart(6, '0')}",
+            rgb = com.jesstoselli.ohuhuconverter.domain.Rgb(51 + index * 5, 68 + index * 5, 85 + index * 5),
+            cmyk = com.jesstoselli.ohuhuconverter.domain.Cmyk(0, 0, 0, 0),
+            brightness = 60.0 + index,
+            reviewStatus = com.jesstoselli.ohuhuconverter.domain.ReviewStatus.Verified,
+        )
+    }
+    return com.jesstoselli.ohuhuconverter.domain.Catalog(
+        metadata = com.jesstoselli.ohuhuconverter.domain.CatalogMetadata(1, "test", "now", emptyList()),
+        markers = markers,
+        ohuhuColors = colors,
+        matches = emptyList(),
+        markerSets = emptyList(),
+        setMemberships = emptyList(),
+    )
+}
