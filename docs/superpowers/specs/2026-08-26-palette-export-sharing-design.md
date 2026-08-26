@@ -35,12 +35,12 @@ Generated filenames use a sanitized palette title and a PNG extension, for examp
 
 ## Architecture
 
-A common palette-export model contains only the data required by the image: localized title, localized disclaimer, and the ordered `PaletteEntry` values. A common renderer converts that model into encoded PNG bytes using Skia. Rendering is independent from Compose screen capture and has no platform storage responsibilities.
+A common palette-export model contains only the data required by the image: localized title, localized disclaimer, and the ordered `PaletteEntry` values. A common offscreen Compose Canvas renderer converts that model into a fixed-size `ImageBitmap`. Rendering is independent from screen capture, device dimensions, and platform storage responsibilities.
 
 A small common platform boundary exposes two operations:
 
-- save PNG bytes to the platform photo library;
-- share PNG bytes through the native share interface.
+- encode and save the bitmap as PNG in the platform photo library;
+- encode and share the bitmap as PNG through the native share interface.
 
 Android and iOS provide `actual` implementations. The app creates one remembered exporter and passes save/share callbacks into the palette and favorite-detail screens. UI code owns bottom-sheet visibility and user feedback; rendering and platform I/O stay outside composables.
 
@@ -68,8 +68,8 @@ Only one export action runs at a time. Repeated taps while an operation is runni
 
 Common tests cover:
 
-- deterministic 1080 by 1350 PNG output;
-- a valid PNG signature and successful decoding;
+- deterministic 1080 by 1350 bitmap layout;
+- a valid platform-encoded PNG signature and successful decoding;
 - preservation of marker order for one through eight colors;
 - inclusion of the requested localized title and marker content in the render model;
 - filename sanitization and fallback behavior;

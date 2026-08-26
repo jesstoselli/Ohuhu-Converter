@@ -4,9 +4,9 @@
 
 **Goal:** Export any non-empty in-progress or favorite palette as a branded 1080×1350 PNG that can be saved to Photos/Gallery or shared through native Android and iOS interfaces.
 
-**Architecture:** Common code owns export data, filename rules, deterministic Skia rendering, and result coordination. Small `expect`/`actual` platform adapters save or share PNG bytes; Compose screens own the modal bottom sheet, progress, and localized feedback.
+**Architecture:** Common code owns export data, filename rules, deterministic offscreen Compose rendering, and result coordination. Small `expect`/`actual` platform adapters encode the shared `ImageBitmap` as PNG and save or share it; Compose screens own the modal bottom sheet, progress, and localized feedback.
 
-**Tech Stack:** Kotlin 2.4.10, Compose Multiplatform 1.11.1, Material 3 1.11.0-alpha07, JetBrains Skia through Compose/Skiko, Android MediaStore/FileProvider, iOS Photos/UIKit.
+**Tech Stack:** Kotlin 2.4.10, Compose Multiplatform 1.11.1 offscreen Canvas/ImageBitmap, Material 3 1.11.0-alpha07, Android Bitmap/MediaStore/FileProvider, iOS Skia-backed ImageBitmap/Photos/UIKit.
 
 **Spec:** `docs/superpowers/specs/2026-08-26-palette-export-sharing-design.md`
 
@@ -110,80 +110,74 @@ git commit -m "feat: define palette export contract"
 
 ---
 
-### Task 2: Deterministic common PNG renderer
+### Task 2: Deterministic common bitmap renderer
 
 **Files:**
 - Create: `shared/src/commonMain/kotlin/com/jesstoselli/ohuhuconverter/feature/export/PaletteImageRenderer.kt`
-- Create: `shared/src/commonTest/kotlin/com/jesstoselli/ohuhuconverter/feature/export/PaletteImageRendererTest.kt`
+- Create: `shared/src/commonMain/kotlin/com/jesstoselli/ohuhuconverter/feature/export/PaletteImageLayout.kt`
+- Create: `shared/src/commonTest/kotlin/com/jesstoselli/ohuhuconverter/feature/export/PaletteImageLayoutTest.kt`
 
 **Interfaces:**
 - Consumes: `PaletteExportContent` from Task 1 and packaged logo/font resources.
-- Produces: `class PaletteImageRenderer { suspend fun render(content: PaletteExportContent): ByteArray }`.
+- Produces: `PaletteBitmapRenderer.render(content): ImageBitmap` and `rememberPaletteImageRenderer()`.
 
-- [ ] **Step 1: Write failing renderer tests**
+- [ ] **Step 1: Write failing pure-layout tests**
 
 ```kotlin
-class PaletteImageRendererTest {
-    @Test fun rendersDecodablePngAtExactSize() = runBlocking {
-        val bytes = PaletteImageRenderer().render(content("#42C5D8"))
-        assertContentEquals(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47), bytes.take(4).toByteArray())
-        val image = Image.makeFromEncoded(bytes)
-        assertEquals(1080, image.width)
-        assertEquals(1350, image.height)
+class PaletteImageLayoutTest {
+    @Test fun usesExactExportDimensions() {
+        assertEquals(1080, PaletteImageLayout.width)
+        assertEquals(1350, PaletteImageLayout.height)
     }
 
-    @Test fun preservesColorOrderInTheMainStrip() = runBlocking {
-        val bytes = PaletteImageRenderer().render(content("#FF0000", "#00FF00", "#0000FF"))
-        val bitmap = Image.makeFromEncoded(bytes).toComposeImageBitmap().toPixelMap()
-        assertEquals(Color.Red, bitmap[180, 370])
-        assertEquals(Color.Green, bitmap[540, 370])
-        assertEquals(Color.Blue, bitmap[900, 370])
+    @Test fun stripBoundsPreserveOrderAndFillWidth() {
+        val bounds = List(3) { PaletteImageLayout.stripBounds(3, it) }
+        assertEquals(72f, bounds.first().left)
+        assertEquals(1008f, bounds.last().right)
+        assertTrue(bounds.zipWithNext().all { (left, right) -> left.center.x < right.center.x })
     }
 }
 ```
 
-Use `kotlinx.coroutines.runBlocking`, already available through the shared Compose runtime dependency, so the test compiles for Android host and iOS simulator targets without a new dependency.
-
 - [ ] **Step 2: Run the renderer test and confirm it fails**
 
-Run: `./gradlew :shared:testAndroidHostTest --tests '*PaletteImageRendererTest'`
+Run: `./gradlew :shared:testAndroidHostTest --tests '*PaletteImageLayoutTest'`
 
-Expected: FAIL because `PaletteImageRenderer` does not exist.
+Expected: FAIL because `PaletteImageLayout` does not exist.
 
-- [ ] **Step 3: Implement fixed-coordinate Skia rendering**
+- [ ] **Step 3: Implement fixed-coordinate offscreen Compose rendering**
 
-Create a raster surface with `Surface.makeRasterN32Premul(1080, 1350)`, clear it to warm ivory, and render in this order:
+Create `ImageBitmap(1080, 1350)`, target it with `Canvas(imageBitmap)`, and execute a `CanvasDrawScope` at `Density(1f)` in this order:
 
 ```kotlin
 private const val WIDTH = 1080
 private const val HEIGHT = 1350
 
-suspend fun render(content: PaletteExportContent): ByteArray {
-    val surface = Surface.makeRasterN32Premul(WIDTH, HEIGHT)
-    val canvas = surface.canvas
-    canvas.clear(0xFFFFFBF3.toInt())
-    drawHeader(canvas, content.title, loadLogo(), loadTypefaces())
-    drawColorStrip(canvas, content.colors, top = 300f, height = 250f)
-    drawMarkerGrid(canvas, content.colors, top = 620f, columns = 2)
-    drawDisclaimer(canvas, content.disclaimer, baseline = 1285f)
-    return requireNotNull(
-        surface.makeImageSnapshot().encodeToData(EncodedImageFormat.PNG, 100)
-    ).bytes
+fun render(content: PaletteExportContent): ImageBitmap {
+    val bitmap = ImageBitmap(1080, 1350)
+    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(bitmap), Size(1080f, 1350f)) {
+        drawRect(WarmIvory)
+        drawHeader(content.title)
+        drawColorStrip(content.colors)
+        drawMarkerGrid(content.colors)
+        drawDisclaimer(content.disclaimer)
+    }
+    return bitmap
 }
 ```
 
-Load `drawable/ohuhu_logo.webp`, `font/bricolage_grotesque.ttf`, `font/source_sans_3.ttf`, and `font/jetbrains_mono.ttf` through `Res.readBytes`. Use `Image.makeFromEncoded`, `Typeface.makeFromData`, `Font`, `Paint`, and `Canvas.drawString`. Parse HEX locally to an opaque Skia color. Divide the strip width equally in list order. Use two grid columns and up to four rows; truncate marker names with an ellipsis only when measured width exceeds the available column width.
+`rememberPaletteImageRenderer()` obtains the logo with `imageResource`, the three packaged font families, and `rememberTextMeasurer`. Draw text with `DrawScope.drawText`, a one-line ellipsis, and fixed pixel constraints. Parse HEX to Compose `Color`, divide the strip width equally in list order, and use two grid columns with up to four rows.
 
 - [ ] **Step 4: Run renderer and export-model tests**
 
-Run: `./gradlew :shared:testAndroidHostTest --tests '*PaletteExport*Test'`
+Run: `./gradlew :shared:testAndroidHostTest --tests '*PaletteExport*Test' --tests '*PaletteImageLayoutTest' :shared:compileKotlinIosSimulatorArm64`
 
-Expected: PASS with decoded size `1080 × 1350` and ordered strip samples.
+Expected: PASS with exact dimensions, ordered strip geometry, and Android/iOS renderer compilation.
 
 - [ ] **Step 5: Commit the renderer**
 
 ```bash
-git add gradle/libs.versions.toml shared/build.gradle.kts shared/src/commonMain/kotlin/com/jesstoselli/ohuhuconverter/feature/export/PaletteImageRenderer.kt shared/src/commonTest/kotlin/com/jesstoselli/ohuhuconverter/feature/export/PaletteImageRendererTest.kt
+git add shared/src/commonMain/kotlin/com/jesstoselli/ohuhuconverter/feature/export/PaletteImageRenderer.kt shared/src/commonMain/kotlin/com/jesstoselli/ohuhuconverter/feature/export/PaletteImageLayout.kt shared/src/commonTest/kotlin/com/jesstoselli/ohuhuconverter/feature/export/PaletteImageLayoutTest.kt
 git commit -m "feat: render palette export images"
 ```
 
@@ -231,15 +225,15 @@ Expected: FAIL because coordinator and platform boundary are missing.
 
 ```kotlin
 interface PaletteImageDestination {
-    suspend fun save(filename: String, png: ByteArray): PaletteExportResult
-    suspend fun share(filename: String, png: ByteArray): PaletteExportResult
+    suspend fun save(filename: String, image: ImageBitmap): PaletteExportResult
+    suspend fun share(filename: String, image: ImageBitmap): PaletteExportResult
 }
 
 @Composable
 expect fun rememberPaletteImageDestination(): PaletteImageDestination
 
 class PaletteExportCoordinator(
-    private val renderer: PalettePngRenderer,
+    private val renderer: PaletteBitmapRenderer,
     private val destination: PaletteImageDestination,
 ) {
     suspend fun save(content: PaletteExportContent) = execute(content, destination::save)
@@ -247,7 +241,7 @@ class PaletteExportCoordinator(
 }
 ```
 
-Define `fun interface PalettePngRenderer { suspend fun render(content: PaletteExportContent): ByteArray }` and make `PaletteImageRenderer` implement it. `execute` catches renderer exceptions as `RenderFailed`, calculates the filename once, and catches adapter exceptions as `PlatformFailed`.
+`execute` catches renderer exceptions as `RenderFailed`, calculates the filename once, and catches adapter PNG-encoding or platform exceptions as `PlatformFailed`.
 
 - [ ] **Step 4: Run all common export tests**
 
@@ -282,7 +276,7 @@ Declare `android.permission.WRITE_EXTERNAL_STORAGE` with `android:maxSdkVersion=
 
 - [ ] **Step 2: Implement Gallery saving**
 
-For API 29+, insert into `MediaStore.Images.Media.EXTERNAL_CONTENT_URI` with `DISPLAY_NAME`, `MIME_TYPE=image/png`, `RELATIVE_PATH=Pictures/Ohuhu Converter`, and pending-state protection. For API 26–28, request `WRITE_EXTERNAL_STORAGE` through `rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission())`, then insert/write through MediaStore. Return `PermissionDenied` when the request is denied and delete an inserted row if writing fails.
+Convert the shared image with `image.asAndroidBitmap()` and encode it with `Bitmap.compress(PNG, 100, stream)`. For API 29+, insert into `MediaStore.Images.Media.EXTERNAL_CONTENT_URI` with `DISPLAY_NAME`, `MIME_TYPE=image/png`, `RELATIVE_PATH=Pictures/Ohuhu Converter`, and pending-state protection. For API 26–28, request `WRITE_EXTERNAL_STORAGE` through `rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission())`, then insert/write through MediaStore. Return `PermissionDenied` when the request is denied and delete an inserted row if writing fails.
 
 - [ ] **Step 3: Implement sharing**
 
@@ -332,7 +326,7 @@ Add `NSPhotoLibraryAddUsageDescription` with an English system-dialog message: `
 
 - [ ] **Step 2: Implement Photos saving**
 
-Convert PNG bytes to `NSData`, request `.addOnly` authorization with `PHPhotoLibrary.requestAuthorizationForAccessLevel`, and map denied/restricted to `PermissionDenied`. For authorized/limited access, call `performChanges` and create the asset with `PHAssetCreationRequest.creationRequestForAsset().addResourceWithType(PHAssetResourceTypePhoto, data, null)`. Resume the suspended operation with `Saved` only when the completion callback reports success.
+Convert the shared Skia-backed `ImageBitmap` to PNG `NSData`, request `.addOnly` authorization with `PHPhotoLibrary.requestAuthorizationForAccessLevel`, and map denied/restricted to `PermissionDenied`. For authorized/limited access, call `performChanges` and create the asset with `PHAssetCreationRequest.creationRequestForAsset().addResourceWithType(PHAssetResourceTypePhoto, data, null)`. Resume the suspended operation with `Saved` only when the completion callback reports success.
 
 - [ ] **Step 3: Implement native sharing**
 
@@ -389,8 +383,9 @@ Create and remember the platform destination, renderer, and coordinator:
 
 ```kotlin
 val imageDestination = rememberPaletteImageDestination()
-val exportCoordinator = remember(imageDestination) {
-    PaletteExportCoordinator(PaletteImageRenderer(), imageDestination)
+val bitmapRenderer = rememberPaletteImageRenderer()
+val exportCoordinator = remember(imageDestination, bitmapRenderer) {
+    PaletteExportCoordinator(bitmapRenderer, imageDestination)
 }
 ```
 
