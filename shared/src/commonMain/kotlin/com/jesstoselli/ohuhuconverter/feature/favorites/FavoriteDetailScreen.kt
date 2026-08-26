@@ -17,10 +17,13 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,6 +32,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.jesstoselli.ohuhuconverter.designsystem.parseHexColor
+import com.jesstoselli.ohuhuconverter.feature.export.PaletteExportContent
+import com.jesstoselli.ohuhuconverter.feature.export.PaletteExportCoordinator
+import com.jesstoselli.ohuhuconverter.feature.export.PaletteExportIconButton
+import com.jesstoselli.ohuhuconverter.feature.export.PaletteExportResult
+import com.jesstoselli.ohuhuconverter.feature.export.PaletteExportSheet
+import com.jesstoselli.ohuhuconverter.feature.export.toExportColor
 import com.jesstoselli.ohuhuconverter.feature.palette.PaletteEntry
 import ohuhuconverter.shared.generated.resources.Res
 import ohuhuconverter.shared.generated.resources.back_action
@@ -40,6 +49,11 @@ import ohuhuconverter.shared.generated.resources.delete_palette_title
 import ohuhuconverter.shared.generated.resources.edit_name
 import ohuhuconverter.shared.generated.resources.favorite_color_count
 import ohuhuconverter.shared.generated.resources.palette_name_optional
+import ohuhuconverter.shared.generated.resources.palette_export_disclaimer
+import ohuhuconverter.shared.generated.resources.palette_export_failed
+import ohuhuconverter.shared.generated.resources.palette_image_saved
+import ohuhuconverter.shared.generated.resources.palette_photo_permission_denied
+import ohuhuconverter.shared.generated.resources.palette_share_opened
 import ohuhuconverter.shared.generated.resources.rename_palette_title
 import ohuhuconverter.shared.generated.resources.save_changes
 import ohuhuconverter.shared.generated.resources.use_in_palette
@@ -49,6 +63,7 @@ import org.jetbrains.compose.resources.stringResource
 fun FavoriteDetailScreen(
     favorite: FavoritePalette,
     entries: List<PaletteEntry>,
+    exportCoordinator: PaletteExportCoordinator,
     onBack: () -> Unit,
     onUse: () -> Unit,
     onRename: (String?) -> Boolean,
@@ -58,10 +73,20 @@ fun FavoriteDetailScreen(
     var deleteDialogOpen by remember { mutableStateOf(false) }
     var renameDialogOpen by remember { mutableStateOf(false) }
     var editedName by remember { mutableStateOf("") }
-    LazyColumn(
-        modifier = modifier.fillMaxSize().padding(horizontal = 20.dp),
+    var exportSheetOpen by remember { mutableStateOf(false) }
+    var exportResult by remember { mutableStateOf<PaletteExportResult?>(null) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val exportDisclaimer = stringResource(Res.string.palette_export_disclaimer)
+    val exportFeedback = exportResult?.feedbackText()
+    LaunchedEffect(exportResult) {
+        exportFeedback?.let { snackbarHostState.showSnackbar(it) }
+        exportResult = null
+    }
+    Box(modifier = modifier.fillMaxSize()) {
+      LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
+      ) {
         item {
             Column(modifier = Modifier.padding(top = 12.dp)) {
                 TextButton(onClick = onBack) {
@@ -77,13 +102,16 @@ fun FavoriteDetailScreen(
                         style = MaterialTheme.typography.headlineMedium,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(
-                        onClick = {
-                            editedName = favorite.customName.orEmpty()
-                            renameDialogOpen = true
-                        },
-                    ) {
-                        Text(stringResource(Res.string.edit_name))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        PaletteExportIconButton(onClick = { exportSheetOpen = true })
+                        TextButton(
+                            onClick = {
+                                editedName = favorite.customName.orEmpty()
+                                renameDialogOpen = true
+                            },
+                        ) {
+                            Text(stringResource(Res.string.edit_name))
+                        }
                     }
                 }
                 Text(
@@ -146,6 +174,11 @@ fun FavoriteDetailScreen(
             }
         }
         item { Box(Modifier.height(20.dp)) }
+      }
+      SnackbarHost(
+          hostState = snackbarHostState,
+          modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
+      )
     }
 
     if (deleteDialogOpen) {
@@ -202,4 +235,25 @@ fun FavoriteDetailScreen(
             },
         )
     }
+    if (exportSheetOpen && entries.isNotEmpty()) {
+        PaletteExportSheet(
+            content = PaletteExportContent(
+                title = favorite.displayName(),
+                disclaimer = exportDisclaimer,
+                colors = entries.map(PaletteEntry::toExportColor),
+            ),
+            coordinator = exportCoordinator,
+            onDismiss = { exportSheetOpen = false },
+            onResult = { exportResult = it },
+        )
+    }
+}
+
+@Composable
+private fun PaletteExportResult.feedbackText(): String = when (this) {
+    PaletteExportResult.Saved -> stringResource(Res.string.palette_image_saved)
+    PaletteExportResult.SharePresented -> stringResource(Res.string.palette_share_opened)
+    PaletteExportResult.PermissionDenied -> stringResource(Res.string.palette_photo_permission_denied)
+    PaletteExportResult.RenderFailed, PaletteExportResult.PlatformFailed ->
+        stringResource(Res.string.palette_export_failed)
 }

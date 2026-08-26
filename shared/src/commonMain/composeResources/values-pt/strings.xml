@@ -115,6 +115,16 @@
     <string name="delete_palette_body">Ela será removida permanentemente deste aparelho.</string>
     <string name="delete_action">Excluir</string>
     <string name="cancel_action">Cancelar</string>
+    <string name="export_palette">Exportar paleta</string>
+    <string name="export_palette_title">Exportar paleta</string>
+    <string name="save_image">Salvar imagem</string>
+    <string name="share_image">Compartilhar imagem</string>
+    <string name="palette_export_default_title">Minha paleta Ohuhu</string>
+    <string name="palette_export_disclaimer">As cores digitais podem parecer diferentes da tinta dos marcadores no papel.</string>
+    <string name="palette_image_saved">Paleta salva em Fotos</string>
+    <string name="palette_share_opened">Menu de compartilhamento aberto</string>
+    <string name="palette_photo_permission_denied">A permissão para Fotos não foi concedida</string>
+    <string name="palette_export_failed">Não foi possível criar a imagem da paleta</string>
     <string name="style_pastel">Pastel</string>
     <string name="style_cold">Frias</string>
     <string name="style_warm">Quentes</string>

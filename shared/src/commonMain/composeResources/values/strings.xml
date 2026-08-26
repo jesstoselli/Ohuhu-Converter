@@ -115,6 +115,16 @@
     <string name="delete_palette_body">This removes it permanently from this device.</string>
     <string name="delete_action">Delete</string>
     <string name="cancel_action">Cancel</string>
+    <string name="export_palette">Export palette</string>
+    <string name="export_palette_title">Export palette</string>
+    <string name="save_image">Save image</string>
+    <string name="share_image">Share image</string>
+    <string name="palette_export_default_title">My Ohuhu Palette</string>
+    <string name="palette_export_disclaimer">Digital colors may look different from marker ink on paper.</string>
+    <string name="palette_image_saved">Palette saved to Photos</string>
+    <string name="palette_share_opened">Share menu opened</string>
+    <string name="palette_photo_permission_denied">Photos permission was not granted</string>
+    <string name="palette_export_failed">The palette image could not be created</string>
     <string name="style_pastel">Pastel</string>
     <string name="style_cold">Cold</string>
     <string name="style_warm">Warm</string>

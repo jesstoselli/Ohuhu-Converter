@@ -44,6 +44,8 @@ import com.jesstoselli.ohuhuconverter.feature.favorites.FavoriteDetailScreen
 import com.jesstoselli.ohuhuconverter.feature.favorites.FavoritePaletteRepository
 import com.jesstoselli.ohuhuconverter.feature.favorites.FavoritesScreen
 import com.jesstoselli.ohuhuconverter.feature.favorites.FavoritesStateHolder
+import com.jesstoselli.ohuhuconverter.feature.export.PaletteExportCoordinator
+import com.jesstoselli.ohuhuconverter.feature.export.rememberPaletteImageRenderer
 import com.jesstoselli.ohuhuconverter.feature.nearest.NearestColorFinder
 import com.jesstoselli.ohuhuconverter.feature.nearest.NearestColorStateHolder
 import com.jesstoselli.ohuhuconverter.feature.palette.PaletteGenerator
@@ -61,6 +63,7 @@ import com.jesstoselli.ohuhuconverter.platform.rememberClipboardWriter
 import com.jesstoselli.ohuhuconverter.platform.rememberAppLocalStorage
 import com.jesstoselli.ohuhuconverter.platform.currentEpochMillis
 import com.jesstoselli.ohuhuconverter.platform.rememberFavoritePaletteStorage
+import com.jesstoselli.ohuhuconverter.platform.rememberPaletteImageDestination
 import com.jesstoselli.ohuhuconverter.search.SearchIndex
 import ohuhuconverter.shared.generated.resources.Res
 import ohuhuconverter.shared.generated.resources.catalog_error_body
@@ -131,6 +134,11 @@ private fun ReadyApp(catalog: Catalog) {
     val favoritesHolder = remember(catalog, favoriteRepository) {
         FavoritesStateHolder(favoriteRepository, paletteGenerator)
     }
+    val paletteImageRenderer = rememberPaletteImageRenderer()
+    val paletteImageDestination = rememberPaletteImageDestination()
+    val paletteExportCoordinator = remember(paletteImageRenderer, paletteImageDestination) {
+        PaletteExportCoordinator(paletteImageRenderer, paletteImageDestination)
+    }
     var selectedSetId by rememberSaveable(setBrowserState.initialSetId) {
         mutableStateOf(setBrowserState.initialSetId)
     }
@@ -199,6 +207,7 @@ private fun ReadyApp(catalog: Catalog) {
                                 PaletteScreen(
                                     holder = paletteHolder,
                                     sets = paletteGenerator.sets,
+                                    exportCoordinator = paletteExportCoordinator,
                                     automaticFavoriteName = stringResource(
                                         Res.string.favorite_automatic_name,
                                         favoritesHolder.nextAutomaticIndex,
@@ -269,6 +278,7 @@ private fun ReadyApp(catalog: Catalog) {
                                 FavoriteDetailScreen(
                                     favorite = favorite,
                                     entries = favoritesHolder.entriesFor(favorite),
+                                    exportCoordinator = paletteExportCoordinator,
                                     onBack = { navigator.goBack() },
                                     onUse = {
                                         paletteHolder.restore(

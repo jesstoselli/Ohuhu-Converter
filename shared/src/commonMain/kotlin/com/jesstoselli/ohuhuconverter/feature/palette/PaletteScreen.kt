@@ -49,6 +49,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.jesstoselli.ohuhuconverter.designsystem.parseHexColor
 import com.jesstoselli.ohuhuconverter.domain.MarkerSet
+import com.jesstoselli.ohuhuconverter.feature.export.PaletteExportContent
+import com.jesstoselli.ohuhuconverter.feature.export.PaletteExportCoordinator
+import com.jesstoselli.ohuhuconverter.feature.export.PaletteExportIconButton
+import com.jesstoselli.ohuhuconverter.feature.export.PaletteExportResult
+import com.jesstoselli.ohuhuconverter.feature.export.PaletteExportSheet
+import com.jesstoselli.ohuhuconverter.feature.export.toExportColor
 import com.jesstoselli.ohuhuconverter.feature.favorites.FavoritesMessage
 import ohuhuconverter.shared.generated.resources.Res
 import ohuhuconverter.shared.generated.resources.all_colors
@@ -64,6 +70,12 @@ import ohuhuconverter.shared.generated.resources.favorites_storage_error
 import ohuhuconverter.shared.generated.resources.lock_color
 import ohuhuconverter.shared.generated.resources.palette_empty
 import ohuhuconverter.shared.generated.resources.palette_full
+import ohuhuconverter.shared.generated.resources.palette_export_default_title
+import ohuhuconverter.shared.generated.resources.palette_export_disclaimer
+import ohuhuconverter.shared.generated.resources.palette_export_failed
+import ohuhuconverter.shared.generated.resources.palette_image_saved
+import ohuhuconverter.shared.generated.resources.palette_photo_permission_denied
+import ohuhuconverter.shared.generated.resources.palette_share_opened
 import ohuhuconverter.shared.generated.resources.palette_duplicate_color
 import ohuhuconverter.shared.generated.resources.palette_storage_error
 import ohuhuconverter.shared.generated.resources.palette_intro
@@ -99,6 +111,7 @@ import org.jetbrains.compose.resources.stringResource
 fun PaletteScreen(
     holder: PaletteStateHolder,
     sets: List<MarkerSet>,
+    exportCoordinator: PaletteExportCoordinator,
     automaticFavoriteName: String = "",
     saveMessage: FavoritesMessage? = null,
     onSavePalette: (String?) -> Unit = {},
@@ -108,6 +121,10 @@ fun PaletteScreen(
     val state = holder.state
     val snackbarHostState = remember { SnackbarHostState() }
     var saveDialogOpen by remember { mutableStateOf(false) }
+    var exportSheetOpen by remember { mutableStateOf(false) }
+    var exportResult by remember { mutableStateOf<PaletteExportResult?>(null) }
+    val exportTitle = stringResource(Res.string.palette_export_default_title)
+    val exportDisclaimer = stringResource(Res.string.palette_export_disclaimer)
     val feedback = when (saveMessage) {
         FavoritesMessage.Saved -> stringResource(Res.string.favorite_saved)
         FavoritesMessage.Duplicate -> stringResource(Res.string.favorite_duplicate)
@@ -133,6 +150,11 @@ fun PaletteScreen(
             holder.clearMessage()
         }
     }
+    val exportFeedback = exportResult?.feedbackText()
+    LaunchedEffect(exportResult) {
+        exportFeedback?.let { snackbarHostState.showSnackbar(it) }
+        exportResult = null
+    }
     Box(modifier = modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
@@ -140,7 +162,16 @@ fun PaletteScreen(
         ) {
         item {
             Column(modifier = Modifier.padding(top = 22.dp)) {
-                Text(stringResource(Res.string.palette_title), style = MaterialTheme.typography.headlineMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(Res.string.palette_title), style = MaterialTheme.typography.headlineMedium)
+                    if (state.slots.isNotEmpty()) {
+                        PaletteExportIconButton(onClick = { exportSheetOpen = true })
+                    }
+                }
                 Text(
                     stringResource(Res.string.palette_intro),
                     style = MaterialTheme.typography.bodyLarge,
@@ -269,6 +300,27 @@ fun PaletteScreen(
             },
         )
     }
+    if (exportSheetOpen && state.slots.isNotEmpty()) {
+        PaletteExportSheet(
+            content = PaletteExportContent(
+                title = exportTitle,
+                disclaimer = exportDisclaimer,
+                colors = state.slots.map { it.entry.toExportColor() },
+            ),
+            coordinator = exportCoordinator,
+            onDismiss = { exportSheetOpen = false },
+            onResult = { exportResult = it },
+        )
+    }
+}
+
+@Composable
+private fun PaletteExportResult.feedbackText(): String = when (this) {
+    PaletteExportResult.Saved -> stringResource(Res.string.palette_image_saved)
+    PaletteExportResult.SharePresented -> stringResource(Res.string.palette_share_opened)
+    PaletteExportResult.PermissionDenied -> stringResource(Res.string.palette_photo_permission_denied)
+    PaletteExportResult.RenderFailed, PaletteExportResult.PlatformFailed ->
+        stringResource(Res.string.palette_export_failed)
 }
 
 @Composable
