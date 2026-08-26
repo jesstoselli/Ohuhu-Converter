@@ -1,19 +1,19 @@
 # Ohuhu Converter Catalog Audit
 
-- Catalog version: `1.0.0`
-- Generated at: `2026-08-23T00:00:00Z`
+- Catalog version: `1.0.1`
+- Generated at: `2026-08-26T00:00:00Z`
 - Marker identities: 1076
-- Ohuhu colors: 341
+- Ohuhu colors: 344
 - Directional matches: 648
 - Marker sets: 15
 - Set memberships: 1408
-- Source-only identities: 36
+- Source-only identities: 30
 - Non-reciprocal match edges: 170
 - Blocking validation errors: 0
 
 ## Sources
 
-- Ohuhu_341_Honolulu_OldAndNewCodes_with_sets.xlsx: colors=341, setMemberships=1408, setOnlyCodes=3, sets=15
+- Ohuhu_341_Honolulu_OldAndNewCodes_with_sets_completed.xlsx: colors=344, setMemberships=1408, setOnlyCodes=0, sets=15
 - 854428952-Copic-Ohuhu-Honolulu-Cross-Reference.pdf: copicMarkers=358, copicToOhuhuEdges=367, ohuhuMarkers=365, ohuhuToCopicEdges=281
 
 ## Marker sets
@@ -42,9 +42,6 @@
 ## Source-only identities
 
 - `R13` (copic)
-- `E111` (ohuhu_current)
-- `YR05` (ohuhu_current)
-- `YR56` (ohuhu_current)
 - `0` (ohuhu_former)
 - `B040` (ohuhu_former)
 - `B150` (ohuhu_former)
@@ -52,7 +49,6 @@
 - `B300` (ohuhu_former)
 - `B390` (ohuhu_former)
 - `B65` (ohuhu_former)
-- `E020` (ohuhu_former)
 - `E070` (ohuhu_former)
 - `E330` (ohuhu_former)
 - `G150` (ohuhu_former)
@@ -61,7 +57,6 @@
 - `G41` (ohuhu_former)
 - `GY163` (ohuhu_former)
 - `R030` (ohuhu_former)
-- `R090` (ohuhu_former)
 - `R100` (ohuhu_former)
 - `RV00` (ohuhu_former)
 - `RV050` (ohuhu_former)
@@ -73,7 +68,6 @@
 - `Y090` (ohuhu_former)
 - `Y150` (ohuhu_former)
 - `Y18` (ohuhu_former)
-- `YG100` (ohuhu_former)
 - `YR050` (ohuhu_former)
 - `YR23` (ohuhu_former)
 - `YR230` (ohuhu_former)
@@ -111,7 +105,5 @@
 - `non-reciprocal-matches:170`
 - `pdf-cell-repair:page-2:BG15.Aqua`
 - `pdf-cell-repair:page-9:Skin YR65 Atoll`
-- `set-only-current-codes:E111,YR05,YR56`
-- `source-only-markers:36`
+- `source-only-markers:30`
 - `spreadsheet-swatch-mismatch:E47`
-- `spreadsheet-title-count-mismatch:320:341`

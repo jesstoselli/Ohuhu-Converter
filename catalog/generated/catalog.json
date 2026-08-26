@@ -3584,9 +3584,9 @@
     {
       "code": "E111",
       "id": "ohuhu_current:e111",
-      "name": null,
-      "reviewStatus": "needs_review",
-      "sourceOnly": true,
+      "name": "Pewter Green",
+      "reviewStatus": "verified",
+      "sourceOnly": false,
       "system": "ohuhu_current"
     },
     {
@@ -5440,9 +5440,9 @@
     {
       "code": "YR05",
       "id": "ohuhu_current:yr05",
-      "name": null,
-      "reviewStatus": "needs_review",
-      "sourceOnly": true,
+      "name": "Cotton Pearl",
+      "reviewStatus": "verified",
+      "sourceOnly": false,
       "system": "ohuhu_current"
     },
     {
@@ -5672,9 +5672,9 @@
     {
       "code": "YR56",
       "id": "ohuhu_current:yr56",
-      "name": null,
-      "reviewStatus": "needs_review",
-      "sourceOnly": true,
+      "name": "Light Apricot Pink",
+      "reviewStatus": "verified",
+      "sourceOnly": false,
       "system": "ohuhu_current"
     },
     {
@@ -6184,9 +6184,9 @@
     {
       "code": "E020",
       "id": "ohuhu_former:e020",
-      "name": null,
-      "reviewStatus": "needs_review",
-      "sourceOnly": true,
+      "name": "Cotton Pearl",
+      "reviewStatus": "verified",
+      "sourceOnly": false,
       "system": "ohuhu_former"
     },
     {
@@ -7208,9 +7208,9 @@
     {
       "code": "R090",
       "id": "ohuhu_former:r090",
-      "name": null,
-      "reviewStatus": "needs_review",
-      "sourceOnly": true,
+      "name": "Light Tea Rose",
+      "reviewStatus": "verified",
+      "sourceOnly": false,
       "system": "ohuhu_former"
     },
     {
@@ -8392,9 +8392,9 @@
     {
       "code": "YG100",
       "id": "ohuhu_former:yg100",
-      "name": null,
-      "reviewStatus": "needs_review",
-      "sourceOnly": true,
+      "name": "Yellow Grey 100",
+      "reviewStatus": "verified",
+      "sourceOnly": false,
       "system": "ohuhu_former"
     },
     {
@@ -17113,15 +17113,15 @@
     }
   ],
   "metadata": {
-    "catalogVersion": "1.0.0",
-    "generatedAt": "2026-08-23T00:00:00Z",
+    "catalogVersion": "1.0.1",
+    "generatedAt": "2026-08-26T00:00:00Z",
     "schemaVersion": 1,
     "sourceSummaries": [
       {
-        "colors": 341,
-        "document": "Ohuhu_341_Honolulu_OldAndNewCodes_with_sets.xlsx",
+        "colors": 344,
+        "document": "Ohuhu_341_Honolulu_OldAndNewCodes_with_sets_completed.xlsx",
         "setMemberships": 1408,
-        "setOnlyCodes": 3,
+        "setOnlyCodes": 0,
         "sets": 15,
         "source": "spreadsheet"
       },
@@ -18634,6 +18634,25 @@
       "rgb": {
         "blue": 156,
         "green": 180,
+        "red": 182
+      }
+    },
+    {
+      "brightness": 171.422,
+      "cmyk": {
+        "black": 29,
+        "cyan": 0,
+        "magenta": 7,
+        "yellow": 17
+      },
+      "currentMarkerId": "ohuhu_current:e111",
+      "formerMarkerId": "ohuhu_former:yg100",
+      "hex": "#B6AA97",
+      "id": "ohuhu_color:e111",
+      "reviewStatus": "verified",
+      "rgb": {
+        "blue": 151,
+        "green": 170,
         "red": 182
       }
     },
@@ -23027,6 +23046,25 @@
       }
     },
     {
+      "brightness": 230.003,
+      "cmyk": {
+        "black": 5,
+        "cyan": 0,
+        "magenta": 6,
+        "yellow": 12
+      },
+      "currentMarkerId": "ohuhu_current:yr05",
+      "formerMarkerId": "ohuhu_former:e020",
+      "hex": "#F2E3D6",
+      "id": "ohuhu_color:yr05",
+      "reviewStatus": "verified",
+      "rgb": {
+        "blue": 214,
+        "green": 227,
+        "red": 242
+      }
+    },
+    {
       "brightness": 223.213,
       "cmyk": {
         "black": 1,
@@ -23556,6 +23594,25 @@
         "blue": 192,
         "green": 198,
         "red": 249
+      }
+    },
+    {
+      "brightness": 212.036,
+      "cmyk": {
+        "black": 10,
+        "cyan": 0,
+        "magenta": 10,
+        "yellow": 15
+      },
+      "currentMarkerId": "ohuhu_current:yr56",
+      "formerMarkerId": "ohuhu_former:r090",
+      "hex": "#E6CEC4",
+      "id": "ohuhu_color:yr56",
+      "reviewStatus": "verified",
+      "rgb": {
+        "blue": 196,
+        "green": 206,
+        "red": 230
       }
     },
     {
