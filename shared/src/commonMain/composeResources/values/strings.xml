@@ -24,6 +24,8 @@
     <string name="nearest_distance">ΔE %1$s</string>
     <string name="nearest_disclaimer">Digital proximity may differ from ink on paper because of lighting, paper, and layering.</string>
     <string name="set_color_count">%1$d colors</string>
+    <string name="add_full_set">Add full set</string>
+    <string name="remove_full_set">Remove full set</string>
     <string name="current_ohuhu_group">Ohuhu · current code</string>
     <string name="former_ohuhu_group">Ohuhu · former code</string>
     <string name="copic_group">Copic</string>

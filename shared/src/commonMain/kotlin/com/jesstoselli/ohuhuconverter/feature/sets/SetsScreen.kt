@@ -21,6 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -29,10 +30,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.jesstoselli.ohuhuconverter.feature.search.SearchResultCard
 import ohuhuconverter.shared.generated.resources.Res
+import ohuhuconverter.shared.generated.resources.add_full_set
 import ohuhuconverter.shared.generated.resources.ohuhu_logo
 import ohuhuconverter.shared.generated.resources.collection_empty
 import ohuhuconverter.shared.generated.resources.collection_only
-import ohuhuconverter.shared.generated.resources.set_color_count
+import ohuhuconverter.shared.generated.resources.remove_full_set
 import ohuhuconverter.shared.generated.resources.sets_intro
 import ohuhuconverter.shared.generated.resources.sets_title_screen
 import org.jetbrains.compose.resources.painterResource
@@ -48,6 +50,7 @@ fun SetsScreen(
     collectionOnly: Boolean = false,
     ownedMarkerIds: Set<String> = emptySet(),
     onCollectionOnlyChanged: (Boolean) -> Unit = {},
+    onSetToggle: (Collection<String>) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val selectedListing = selectedSetId?.let(state::listing) ?: state.listings.firstOrNull()
@@ -103,6 +106,8 @@ fun SetsScreen(
             }
         }
         selectedListing?.let { listing ->
+            val markerIds = listing.markers.map { it.id }
+            val ownsFullSet = markerIds.isNotEmpty() && markerIds.all { it in ownedMarkerIds }
             val visibleMarkers = if (collectionOnly) {
                 listing.markers.filter { it.id in ownedMarkerIds }
             } else {
@@ -114,11 +119,14 @@ fun SetsScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(text = listing.set.name, style = MaterialTheme.typography.titleLarge)
-                Text(
-                    text = stringResource(Res.string.set_color_count, visibleMarkers.size),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                TextButton(onClick = { onSetToggle(markerIds) }) {
+                    Text(
+                        text = stringResource(
+                            if (ownsFullSet) Res.string.remove_full_set else Res.string.add_full_set,
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
             }
             if (visibleMarkers.isEmpty()) {
                 Text(

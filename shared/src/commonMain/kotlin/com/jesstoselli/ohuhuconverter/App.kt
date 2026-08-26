@@ -14,7 +14,9 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -188,6 +190,7 @@ private fun ReadyApp(catalog: Catalog) {
                             collectionOnly = setsCollectionOnly,
                             ownedMarkerIds = collectionHolder.state.markerIds,
                             onCollectionOnlyChanged = { setsCollectionOnly = it },
+                            onSetToggle = collectionHolder::toggleSet,
                         )
                         RootTab.Palette -> PaletteHub(
                             section = PaletteSection.valueOf(paletteSectionName),
@@ -347,6 +350,7 @@ private enum class RootTab {
 private enum class PaletteSection { Create, Favorites }
 
 @Composable
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 private fun PaletteHub(
     section: PaletteSection,
     onSectionChanged: (PaletteSection) -> Unit,
@@ -354,22 +358,24 @@ private fun PaletteHub(
     favoritesContent: @Composable () -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        val selectedIndex = PaletteSection.entries.indexOf(section)
+        PrimaryTabRow(
+            selectedTabIndex = selectedIndex,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp),
+            containerColor = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.primary,
+            divider = {},
         ) {
             PaletteSection.entries.forEach { item ->
-                Surface(
+                Tab(
+                    selected = section == item,
                     onClick = { onSectionChanged(item) },
-                    modifier = Modifier.weight(1f),
-                    shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
-                    color = if (section == item) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                    contentColor = if (section == item) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    selectedContentColor = MaterialTheme.colorScheme.primary,
+                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 ) {
                     Text(
                         stringResource(if (item == PaletteSection.Create) Res.string.palette_create_section else Res.string.favorites_title),
-                        modifier = Modifier.padding(vertical = 10.dp),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.padding(vertical = 12.dp),
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }

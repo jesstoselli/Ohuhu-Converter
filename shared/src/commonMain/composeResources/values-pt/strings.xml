@@ -24,6 +24,8 @@
     <string name="nearest_distance">ΔE %1$s</string>
     <string name="nearest_disclaimer">A proximidade digital pode diferir da tinta no papel por causa da iluminação, do papel e das camadas.</string>
     <string name="set_color_count">%1$d cores</string>
+    <string name="add_full_set">Adicionar set</string>
+    <string name="remove_full_set">Remover set</string>
     <string name="current_ohuhu_group">Ohuhu · código atual</string>
     <string name="former_ohuhu_group">Ohuhu · código antigo</string>
     <string name="copic_group">Copic</string>
