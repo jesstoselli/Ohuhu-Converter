@@ -35,8 +35,22 @@ private val MutedInk = Color(0xFF6C655B)
 private val OhuhuGreen = Color(0xFF00AE8C)
 
 fun interface PaletteBitmapRenderer {
-    fun render(content: PaletteExportContent): ImageBitmap
+    fun render(content: PaletteExportContent): PaletteRenderedImage
 }
+
+interface PaletteRenderedImage {
+    val width: Int
+    val height: Int
+}
+
+internal class ComposePaletteRenderedImage(val bitmap: ImageBitmap) : PaletteRenderedImage {
+    override val width: Int = bitmap.width
+    override val height: Int = bitmap.height
+}
+
+internal fun PaletteRenderedImage.requireImageBitmap(): ImageBitmap =
+    (this as? ComposePaletteRenderedImage)?.bitmap
+        ?: error("Unsupported palette image implementation")
 
 internal enum class PaletteTextRole { Title, Code, Body, Disclaimer }
 
@@ -54,7 +68,7 @@ internal class PaletteImageRenderer(
     private val logo: ImageBitmap,
     private val textPainter: PaletteTextPainter,
 ) : PaletteBitmapRenderer {
-    override fun render(content: PaletteExportContent): ImageBitmap {
+    override fun render(content: PaletteExportContent): PaletteRenderedImage {
         val bitmap = ImageBitmap(PaletteImageLayout.width, PaletteImageLayout.height)
         CanvasDrawScope().draw(
             density = Density(1f),
@@ -76,7 +90,7 @@ internal class PaletteImageRenderer(
                 936f,
             )
         }
-        return bitmap
+        return ComposePaletteRenderedImage(bitmap)
     }
 
     private fun DrawScope.drawColorStrip(colors: List<PaletteExportColor>) {
