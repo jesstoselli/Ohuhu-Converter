@@ -55,5 +55,39 @@ A geração permanece realmente aleatória dentro dos filtros escolhidos, sem al
 
 ### Evoluções futuras
 
-- adicionar um seletor visual de cor;
-- permitir restringir os resultados a um set específico.
+As próximas evoluções serão priorizadas na ordem abaixo.
+
+## Minha Coleção e paleta em progresso — próxima prioridade
+
+Minha Coleção representa os marcadores que a pessoa possui e permanece separada das paletas favoritas.
+
+- marcar ou desmarcar marcadores individuais e sets inteiros como pertencentes à coleção;
+- manter a coleção armazenada localmente e disponível offline em Android e iOS;
+- filtrar a navegação pelos sets e a geração de paletas para usar apenas marcadores da coleção;
+- adicionar um marcador a uma paleta em progresso diretamente pela tela de detalhes;
+- manter a paleta em progresso enquanto a pessoa navega, pesquisa códigos ou procura uma cor por HEX;
+- limitar a montagem manual a oito marcadores e impedir cores duplicadas;
+- permitir remover cores ou limpar toda a paleta em progresso;
+- salvar a composição final como uma paleta favorita.
+
+## Exportação e compartilhamento de paletas — prioridade seguinte
+
+- exportar uma paleta como imagem;
+- incluir amostras de cor, nomes e códigos dos marcadores;
+- permitir compartilhar a imagem usando os recursos nativos de Android e iOS;
+- funcionar tanto para paletas favoritas quanto para a paleta em progresso.
+
+## Harmonias opcionais — prioridade seguinte
+
+- adicionar modos de harmonia complementar, análoga e monocromática;
+- manter a geração realmente aleatória como comportamento padrão;
+- respeitar os filtros de set, estilo e Minha Coleção também nos modos de harmonia;
+- preservar o limite de oito cores e o funcionamento dos cadeados.
+
+## Outras evoluções
+
+- adicionar um seletor visual de cor à busca por proximidade;
+- escolher uma cor a partir de uma foto e localizar os marcadores digitalmente mais próximos;
+- restringir os resultados de proximidade a um set específico ou aos marcadores de Minha Coleção;
+- comparar sets, destacando cores repetidas, exclusivas e quantos novos marcadores cada set adicionaria à coleção;
+- manter um histórico temporário das últimas paletas geradas sem salvá-las automaticamente como favoritas.
