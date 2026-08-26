@@ -53,11 +53,7 @@ A geração permanece realmente aleatória dentro dos filtros escolhidos, sem al
 - funcionar totalmente offline em Android e iOS;
 - deixar explícito que a proximidade digital não garante o mesmo resultado da tinta no papel.
 
-### Evoluções futuras
-
-As próximas evoluções serão priorizadas na ordem abaixo.
-
-## Minha Coleção e paleta em progresso — próxima prioridade
+## Minha Coleção e paleta em progresso — concluída
 
 Minha Coleção representa os marcadores que a pessoa possui e permanece separada das paletas favoritas.
 
@@ -70,12 +66,17 @@ Minha Coleção representa os marcadores que a pessoa possui e permanece separad
 - permitir remover cores ou limpar toda a paleta em progresso;
 - salvar a composição final como uma paleta favorita.
 
-## Exportação e compartilhamento de paletas — prioridade seguinte
+## Exportação e compartilhamento de paletas — concluída
 
-- exportar uma paleta como imagem;
-- incluir amostras de cor, nomes e códigos dos marcadores;
-- permitir compartilhar a imagem usando os recursos nativos de Android e iOS;
-- funcionar tanto para paletas favoritas quanto para a paleta em progresso.
+- exportar paletas de uma a oito cores como PNG vertical de 1080 × 1350;
+- incluir identidade visual Ohuhu, título, amostras, nomes, códigos e aviso sobre diferenças no papel;
+- salvar diretamente em Fotos/Galeria e compartilhar pelos recursos nativos de Android e iOS;
+- funcionar tanto para paletas favoritas quanto para a paleta em progresso;
+- manter a geração e o compartilhamento totalmente offline, com interface em português e inglês.
+
+### Evoluções futuras
+
+As próximas evoluções serão priorizadas na ordem abaixo.
 
 ## Harmonias opcionais — prioridade seguinte
 
