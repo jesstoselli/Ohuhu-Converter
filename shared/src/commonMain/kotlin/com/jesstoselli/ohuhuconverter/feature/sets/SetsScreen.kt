@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import com.jesstoselli.ohuhuconverter.feature.search.SearchResultCard
 import ohuhuconverter.shared.generated.resources.Res
 import ohuhuconverter.shared.generated.resources.ohuhu_logo
+import ohuhuconverter.shared.generated.resources.collection_empty
+import ohuhuconverter.shared.generated.resources.collection_only
 import ohuhuconverter.shared.generated.resources.set_color_count
 import ohuhuconverter.shared.generated.resources.sets_intro
 import ohuhuconverter.shared.generated.resources.sets_title_screen
@@ -42,6 +45,9 @@ fun SetsScreen(
     colorHexByMarkerId: Map<String, String>,
     onSetSelected: (String) -> Unit,
     onMarkerSelected: (String) -> Unit,
+    collectionOnly: Boolean = false,
+    ownedMarkerIds: Set<String> = emptySet(),
+    onCollectionOnlyChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val selectedListing = selectedSetId?.let(state::listing) ?: state.listings.firstOrNull()
@@ -76,6 +82,14 @@ fun SetsScreen(
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(Res.string.collection_only), style = MaterialTheme.typography.labelLarge)
+            Switch(checked = collectionOnly, onCheckedChange = onCollectionOnlyChanged)
+        }
         LazyRow(
             state = selectorState,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -89,6 +103,11 @@ fun SetsScreen(
             }
         }
         selectedListing?.let { listing ->
+            val visibleMarkers = if (collectionOnly) {
+                listing.markers.filter { it.id in ownedMarkerIds }
+            } else {
+                listing.markers
+            }
             Row(
                 modifier = Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -96,17 +115,23 @@ fun SetsScreen(
             ) {
                 Text(text = listing.set.name, style = MaterialTheme.typography.titleLarge)
                 Text(
-                    text = stringResource(Res.string.set_color_count, listing.markers.size),
+                    text = stringResource(Res.string.set_color_count, visibleMarkers.size),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            LazyColumn(
+            if (visibleMarkers.isEmpty()) {
+                Text(
+                    stringResource(Res.string.collection_empty),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            } else LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 state = rememberLazyListState(),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                items(listing.markers, key = { it.id }) { marker ->
+                items(visibleMarkers, key = { it.id }) { marker ->
                     SearchResultCard(
                         marker = marker,
                         colorHex = colorHexByMarkerId[marker.id],

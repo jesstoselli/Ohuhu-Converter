@@ -26,6 +26,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,6 +54,8 @@ import ohuhuconverter.shared.generated.resources.Res
 import ohuhuconverter.shared.generated.resources.all_colors
 import ohuhuconverter.shared.generated.resources.all_sets
 import ohuhuconverter.shared.generated.resources.cancel_action
+import ohuhuconverter.shared.generated.resources.clear_palette
+import ohuhuconverter.shared.generated.resources.collection_only
 import ohuhuconverter.shared.generated.resources.generate_palette
 import ohuhuconverter.shared.generated.resources.favorite_duplicate
 import ohuhuconverter.shared.generated.resources.favorite_too_few
@@ -60,6 +63,9 @@ import ohuhuconverter.shared.generated.resources.favorite_saved
 import ohuhuconverter.shared.generated.resources.favorites_storage_error
 import ohuhuconverter.shared.generated.resources.lock_color
 import ohuhuconverter.shared.generated.resources.palette_empty
+import ohuhuconverter.shared.generated.resources.palette_full
+import ohuhuconverter.shared.generated.resources.palette_duplicate_color
+import ohuhuconverter.shared.generated.resources.palette_storage_error
 import ohuhuconverter.shared.generated.resources.palette_intro
 import ohuhuconverter.shared.generated.resources.palette_not_enough
 import ohuhuconverter.shared.generated.resources.palette_name_hint
@@ -70,6 +76,7 @@ import ohuhuconverter.shared.generated.resources.palette_style
 import ohuhuconverter.shared.generated.resources.palette_title
 import ohuhuconverter.shared.generated.resources.save_palette
 import ohuhuconverter.shared.generated.resources.save_palette_title
+import ohuhuconverter.shared.generated.resources.remove_color
 import ohuhuconverter.shared.generated.resources.style_blue
 import ohuhuconverter.shared.generated.resources.style_cold
 import ohuhuconverter.shared.generated.resources.style_fall
@@ -108,10 +115,22 @@ fun PaletteScreen(
         FavoritesMessage.TooFewColors -> stringResource(Res.string.favorite_too_few)
         null -> null
     }
+    val paletteFeedback = when (state.message) {
+        PaletteMessage.Duplicate -> stringResource(Res.string.palette_duplicate_color)
+        PaletteMessage.Full -> stringResource(Res.string.palette_full)
+        PaletteMessage.Missing, PaletteMessage.StorageError -> stringResource(Res.string.palette_storage_error)
+        PaletteMessage.NotEnoughColors, null -> null
+    }
     LaunchedEffect(saveMessage) {
         if (feedback != null) {
             snackbarHostState.showSnackbar(feedback)
             onSaveMessageShown()
+        }
+    }
+    LaunchedEffect(state.message) {
+        if (paletteFeedback != null) {
+            snackbarHostState.showSnackbar(paletteFeedback)
+            holder.clearMessage()
         }
     }
     Box(modifier = modifier.fillMaxSize()) {
@@ -133,7 +152,7 @@ fun PaletteScreen(
             SelectionField(
                 label = stringResource(Res.string.palette_size),
                 value = state.settings.size.toString(),
-                options = (3..8).map { it to it.toString() },
+                options = (1..8).map { it to it.toString() },
                 selected = state.settings.size,
                 onSelected = holder::updateSize,
             )
@@ -158,6 +177,19 @@ fun PaletteScreen(
                 onSelected = holder::updateSet,
             )
         }
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(Res.string.collection_only), style = MaterialTheme.typography.labelLarge)
+                Switch(
+                    checked = state.settings.collectionOnly,
+                    onCheckedChange = holder::updateCollectionOnly,
+                )
+            }
+        }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
@@ -174,6 +206,9 @@ fun PaletteScreen(
                             shape = RoundedCornerShape(16.dp),
                         ) {
                             Text("♡  ${stringResource(Res.string.save_palette)}")
+                        }
+                        TextButton(onClick = holder::clear) {
+                            Text(stringResource(Res.string.clear_palette))
                         }
                     }
                 }
@@ -211,6 +246,7 @@ fun PaletteScreen(
                         PaletteColorCard(
                             slot = state.slots[index],
                             onToggleLock = { holder.toggleLock(index) },
+                            onRemove = { holder.remove(index) },
                         )
                     }
                 }
@@ -271,10 +307,12 @@ private fun SavePaletteDialog(
 private fun PaletteColorCard(
     slot: PaletteSlot,
     onToggleLock: () -> Unit,
+    onRemove: () -> Unit,
 ) {
     val swatch = parseHexColor(slot.entry.color.hex) ?: MaterialTheme.colorScheme.outline
     val onSwatch = if (swatch.luminance() > 0.48f) Color(0xFF292622) else Color.White
     val lockLabel = stringResource(if (slot.locked) Res.string.unlock_color else Res.string.lock_color)
+    val removeLabel = stringResource(Res.string.remove_color)
 
     Surface(
         modifier = Modifier.width(132.dp),
@@ -302,6 +340,14 @@ private fun PaletteColorCard(
                         .semantics { contentDescription = lockLabel },
                 ) {
                     LockIcon(locked = slot.locked, color = onSwatch)
+                }
+                TextButton(
+                    onClick = onRemove,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .semantics { contentDescription = removeLabel },
+                ) {
+                    Text("×", color = onSwatch, style = MaterialTheme.typography.titleLarge)
                 }
             }
             Text(

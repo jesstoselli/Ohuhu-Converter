@@ -3,7 +3,9 @@ package com.jesstoselli.ohuhuconverter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.material3.CircularProgressIndicator
@@ -31,6 +33,9 @@ import com.jesstoselli.ohuhuconverter.catalog.BundledCatalogRepository
 import com.jesstoselli.ohuhuconverter.designsystem.OhuhuConverterTheme
 import com.jesstoselli.ohuhuconverter.domain.Catalog
 import com.jesstoselli.ohuhuconverter.feature.about.AboutScreen
+import com.jesstoselli.ohuhuconverter.feature.collection.CollectionRepository
+import com.jesstoselli.ohuhuconverter.feature.collection.CollectionScreen
+import com.jesstoselli.ohuhuconverter.feature.collection.CollectionStateHolder
 import com.jesstoselli.ohuhuconverter.feature.detail.MarkerDetailScreen
 import com.jesstoselli.ohuhuconverter.feature.detail.MarkerDetailStateFactory
 import com.jesstoselli.ohuhuconverter.feature.favorites.FavoriteDetailScreen
@@ -40,6 +45,7 @@ import com.jesstoselli.ohuhuconverter.feature.favorites.FavoritesStateHolder
 import com.jesstoselli.ohuhuconverter.feature.nearest.NearestColorFinder
 import com.jesstoselli.ohuhuconverter.feature.nearest.NearestColorStateHolder
 import com.jesstoselli.ohuhuconverter.feature.palette.PaletteGenerator
+import com.jesstoselli.ohuhuconverter.feature.palette.PaletteDraftRepository
 import com.jesstoselli.ohuhuconverter.feature.palette.PaletteScreen
 import com.jesstoselli.ohuhuconverter.feature.palette.PaletteSettings
 import com.jesstoselli.ohuhuconverter.feature.palette.PaletteStateHolder
@@ -50,6 +56,7 @@ import com.jesstoselli.ohuhuconverter.feature.sets.SetsScreen
 import com.jesstoselli.ohuhuconverter.navigation.AppNavigator
 import com.jesstoselli.ohuhuconverter.navigation.Destination
 import com.jesstoselli.ohuhuconverter.platform.rememberClipboardWriter
+import com.jesstoselli.ohuhuconverter.platform.rememberAppLocalStorage
 import com.jesstoselli.ohuhuconverter.platform.currentEpochMillis
 import com.jesstoselli.ohuhuconverter.platform.rememberFavoritePaletteStorage
 import com.jesstoselli.ohuhuconverter.search.SearchIndex
@@ -57,10 +64,12 @@ import ohuhuconverter.shared.generated.resources.Res
 import ohuhuconverter.shared.generated.resources.catalog_error_body
 import ohuhuconverter.shared.generated.resources.catalog_error_title
 import ohuhuconverter.shared.generated.resources.converter_tab
+import ohuhuconverter.shared.generated.resources.collection_tab
 import ohuhuconverter.shared.generated.resources.favorite_automatic_name
-import ohuhuconverter.shared.generated.resources.favorites_tab
+import ohuhuconverter.shared.generated.resources.favorites_title
 import ohuhuconverter.shared.generated.resources.loading_catalog
 import ohuhuconverter.shared.generated.resources.palette_tab
+import ohuhuconverter.shared.generated.resources.palette_create_section
 import ohuhuconverter.shared.generated.resources.sets_tab
 import org.jetbrains.compose.resources.stringResource
 
@@ -106,7 +115,13 @@ private fun ReadyApp(catalog: Catalog) {
     val setBrowserState = remember(catalog) { MarkerSetBrowserFactory(catalog).create() }
     val paletteGenerator = remember(catalog) { PaletteGenerator(catalog) }
     val nearestColorHolder = remember(catalog) { NearestColorStateHolder(NearestColorFinder(catalog)) }
-    val paletteHolder = remember(catalog) { PaletteStateHolder(paletteGenerator) }
+    val appLocalStorage = rememberAppLocalStorage()
+    val collectionRepository = remember(appLocalStorage) { CollectionRepository(appLocalStorage) }
+    val collectionHolder = remember(collectionRepository) { CollectionStateHolder(collectionRepository) }
+    val paletteDraftRepository = remember(appLocalStorage) { PaletteDraftRepository(appLocalStorage) }
+    val paletteHolder = remember(catalog, paletteDraftRepository) {
+        PaletteStateHolder(paletteGenerator, repository = paletteDraftRepository)
+    }
     val favoriteStorage = rememberFavoritePaletteStorage()
     val favoriteRepository = remember(favoriteStorage) {
         FavoritePaletteRepository(favoriteStorage, now = ::currentEpochMillis)
@@ -118,6 +133,8 @@ private fun ReadyApp(catalog: Catalog) {
         mutableStateOf(setBrowserState.initialSetId)
     }
     var selectedRootTabName by rememberSaveable { mutableStateOf(RootTab.Converter.name) }
+    var paletteSectionName by rememberSaveable { mutableStateOf(PaletteSection.Create.name) }
+    var setsCollectionOnly by rememberSaveable { mutableStateOf(false) }
     val selectedRootTab = RootTab.valueOf(selectedRootTabName)
     val clipboard = rememberClipboardWriter()
     val colorHexByMarkerId = remember(catalog) {
@@ -127,6 +144,9 @@ private fun ReadyApp(catalog: Catalog) {
                 put(color.formerMarkerId, color.hex)
             }
         }
+    }
+    LaunchedEffect(collectionHolder.state.markerIds) {
+        paletteHolder.updateOwnedMarkerIds(collectionHolder.state.markerIds)
     }
 
     BackHandler(enabled = navigator.canGoBack || selectedRootTab != RootTab.Converter) {
@@ -165,22 +185,41 @@ private fun ReadyApp(catalog: Catalog) {
                             colorHexByMarkerId = colorHexByMarkerId,
                             onSetSelected = { selectedSetId = it },
                             onMarkerSelected = navigator::openDetail,
+                            collectionOnly = setsCollectionOnly,
+                            ownedMarkerIds = collectionHolder.state.markerIds,
+                            onCollectionOnlyChanged = { setsCollectionOnly = it },
                         )
-                        RootTab.Palette -> PaletteScreen(
-                            holder = paletteHolder,
-                            sets = paletteGenerator.sets,
-                            automaticFavoriteName = stringResource(
-                                Res.string.favorite_automatic_name,
-                                favoritesHolder.nextAutomaticIndex,
-                            ),
-                            saveMessage = favoritesHolder.state.message,
-                            onSavePalette = { favoritesHolder.save(paletteHolder.state, it) },
-                            onSaveMessageShown = favoritesHolder::clearMessage,
+                        RootTab.Palette -> PaletteHub(
+                            section = PaletteSection.valueOf(paletteSectionName),
+                            onSectionChanged = { paletteSectionName = it.name },
+                            createContent = {
+                                PaletteScreen(
+                                    holder = paletteHolder,
+                                    sets = paletteGenerator.sets,
+                                    automaticFavoriteName = stringResource(
+                                        Res.string.favorite_automatic_name,
+                                        favoritesHolder.nextAutomaticIndex,
+                                    ),
+                                    saveMessage = favoritesHolder.state.message,
+                                    onSavePalette = { favoritesHolder.save(paletteHolder.state, it) },
+                                    onSaveMessageShown = favoritesHolder::clearMessage,
+                                )
+                            },
+                            favoritesContent = {
+                                FavoritesScreen(
+                                    favorites = favoritesHolder.state.favorites,
+                                    entriesFor = favoritesHolder::entriesFor,
+                                    onFavoriteSelected = navigator::openFavoriteDetail,
+                                )
+                            },
                         )
-                        RootTab.Favorites -> FavoritesScreen(
-                            favorites = favoritesHolder.state.favorites,
-                            entriesFor = favoritesHolder::entriesFor,
-                            onFavoriteSelected = navigator::openFavoriteDetail,
+                        RootTab.Collection -> CollectionScreen(
+                            entries = collectionHolder.state.markerIds.mapNotNull(paletteGenerator::resolveEntry),
+                            setListings = setBrowserState.listings,
+                            setOwnership = collectionHolder::setState,
+                            onSetToggle = collectionHolder::toggleSet,
+                            onMarkerSelected = navigator::openDetail,
+                            message = collectionHolder.state.message,
                         )
                     }
                 }
@@ -192,17 +231,32 @@ private fun ReadyApp(catalog: Catalog) {
                             catalogVersion = catalog.metadata.catalogVersion,
                             onBack = { navigator.goBack() },
                         )
-                        is Destination.Detail -> MarkerDetailScreen(
-                            state = detailFactory.create(current.markerId),
-                            clipboardWriter = clipboard,
-                            onBack = { navigator.goBack() },
-                            onMarkerSelected = navigator::openDetail,
-                            onSetSelected = { setId ->
-                                selectedSetId = setId
-                                selectedRootTabName = RootTab.Sets.name
-                                navigator.returnToSearch()
-                            },
-                        )
+                        is Destination.Detail -> {
+                            val detailState = detailFactory.create(current.markerId)
+                            val currentMarkerId = detailState.currentIdentity?.id
+                            MarkerDetailScreen(
+                                state = detailState,
+                                clipboardWriter = clipboard,
+                                onBack = { navigator.goBack() },
+                                onMarkerSelected = navigator::openDetail,
+                                onSetSelected = { setId ->
+                                    selectedSetId = setId
+                                    selectedRootTabName = RootTab.Sets.name
+                                    navigator.returnToSearch()
+                                },
+                                inCollection = currentMarkerId?.let(collectionHolder::contains) == true,
+                                onCollectionToggle = { currentMarkerId?.let(collectionHolder::toggleMarker) },
+                                onAddToPalette = {
+                                    currentMarkerId?.let(paletteHolder::addLocked)
+                                        ?: com.jesstoselli.ohuhuconverter.feature.palette.AddToPaletteResult.Missing
+                                },
+                                onViewPalette = {
+                                    paletteSectionName = PaletteSection.Create.name
+                                    selectedRootTabName = RootTab.Palette.name
+                                    navigator.returnToSearch()
+                                },
+                            )
+                        }
                         is Destination.FavoriteDetail -> {
                             val favorite = favoritesHolder.state.favorites
                                 .firstOrNull { it.id == current.favoriteId }
@@ -219,11 +273,13 @@ private fun ReadyApp(catalog: Catalog) {
                                                 size = favorite.size,
                                                 style = favorite.style,
                                                 setId = favorite.setId,
+                                                collectionOnly = favorite.collectionOnly,
                                             ),
                                             entries = favoritesHolder.entriesFor(favorite),
                                         )
                                         navigator.goBack()
                                         selectedRootTabName = RootTab.Palette.name
+                                        paletteSectionName = PaletteSection.Create.name
                                     },
                                     onRename = { favoritesHolder.rename(favorite.id, it) },
                                     onDelete = { favoritesHolder.remove(favorite.id) },
@@ -272,10 +328,10 @@ private fun RootNavigationBar(
             colors = itemColors,
         )
         NavigationBarItem(
-            selected = selected == RootTab.Favorites,
-            onClick = { onSelected(RootTab.Favorites) },
-            icon = { Text("♡", style = MaterialTheme.typography.titleMedium) },
-            label = { Text(stringResource(Res.string.favorites_tab)) },
+            selected = selected == RootTab.Collection,
+            onClick = { onSelected(RootTab.Collection) },
+            icon = { Text("◈", style = MaterialTheme.typography.titleMedium) },
+            label = { Text(stringResource(Res.string.collection_tab)) },
             colors = itemColors,
         )
     }
@@ -285,7 +341,44 @@ private enum class RootTab {
     Converter,
     Sets,
     Palette,
-    Favorites,
+    Collection,
+}
+
+private enum class PaletteSection { Create, Favorites }
+
+@Composable
+private fun PaletteHub(
+    section: PaletteSection,
+    onSectionChanged: (PaletteSection) -> Unit,
+    createContent: @Composable () -> Unit,
+    favoritesContent: @Composable () -> Unit,
+) {
+    Column(Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PaletteSection.entries.forEach { item ->
+                Surface(
+                    onClick = { onSectionChanged(item) },
+                    modifier = Modifier.weight(1f),
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+                    color = if (section == item) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = if (section == item) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
+                ) {
+                    Text(
+                        stringResource(if (item == PaletteSection.Create) Res.string.palette_create_section else Res.string.favorites_title),
+                        modifier = Modifier.padding(vertical = 10.dp),
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
+        }
+        Box(Modifier.weight(1f)) {
+            if (section == PaletteSection.Create) createContent() else favoritesContent()
+        }
+    }
 }
 
 private val Destination.saveableStateKey: String

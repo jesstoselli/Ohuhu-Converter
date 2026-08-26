@@ -14,6 +14,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,6 +31,10 @@ import androidx.compose.ui.unit.dp
 import com.jesstoselli.ohuhuconverter.designsystem.ChiselColorBand
 import com.jesstoselli.ohuhuconverter.designsystem.MarkerCode
 import com.jesstoselli.ohuhuconverter.platform.ClipboardWriter
+import com.jesstoselli.ohuhuconverter.feature.palette.AddToPaletteResult
+import ohuhuconverter.shared.generated.resources.add_to_collection
+import ohuhuconverter.shared.generated.resources.add_to_palette
+import ohuhuconverter.shared.generated.resources.added_to_palette
 import ohuhuconverter.shared.generated.resources.Res
 import ohuhuconverter.shared.generated.resources.back_action
 import ohuhuconverter.shared.generated.resources.brightness_label
@@ -38,8 +44,13 @@ import ohuhuconverter.shared.generated.resources.copy_action
 import ohuhuconverter.shared.generated.resources.current_code_label
 import ohuhuconverter.shared.generated.resources.former_code_label
 import ohuhuconverter.shared.generated.resources.incoming_matches_title
+import ohuhuconverter.shared.generated.resources.palette_duplicate_color
+import ohuhuconverter.shared.generated.resources.palette_full
+import ohuhuconverter.shared.generated.resources.palette_storage_error
+import ohuhuconverter.shared.generated.resources.remove_from_collection
 import ohuhuconverter.shared.generated.resources.outgoing_matches_title
 import ohuhuconverter.shared.generated.resources.sets_title
+import ohuhuconverter.shared.generated.resources.view_palette
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -49,9 +60,14 @@ fun MarkerDetailScreen(
     onBack: () -> Unit,
     onMarkerSelected: (String) -> Unit,
     onSetSelected: (String) -> Unit,
+    inCollection: Boolean = false,
+    onCollectionToggle: () -> Unit = {},
+    onAddToPalette: () -> AddToPaletteResult = { AddToPaletteResult.Missing },
+    onViewPalette: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var copiedValue by remember(state.selectedMarker.id) { mutableStateOf<String?>(null) }
+    var paletteResult by remember(state.selectedMarker.id) { mutableStateOf<AddToPaletteResult?>(null) }
     val currentCodeLabel = stringResource(Res.string.current_code_label)
     val formerCodeLabel = stringResource(Res.string.former_code_label)
     Column(
@@ -81,6 +97,35 @@ fun MarkerDetailScreen(
                         style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+            }
+        }
+
+        if (state.currentIdentity != null && state.colorMetadata != null) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onCollectionToggle, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(if (inCollection) Res.string.remove_from_collection else Res.string.add_to_collection))
+                }
+                Button(
+                    onClick = { paletteResult = onAddToPalette() },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(Res.string.add_to_palette))
+                }
+                when (paletteResult) {
+                    AddToPaletteResult.Added -> Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(stringResource(Res.string.added_to_palette), style = MaterialTheme.typography.bodyMedium)
+                        TextButton(onClick = onViewPalette) { Text(stringResource(Res.string.view_palette)) }
+                    }
+                    AddToPaletteResult.Duplicate -> FeedbackText(stringResource(Res.string.palette_duplicate_color))
+                    AddToPaletteResult.Full -> FeedbackText(stringResource(Res.string.palette_full))
+                    AddToPaletteResult.Missing, AddToPaletteResult.StorageError ->
+                        FeedbackText(stringResource(Res.string.palette_storage_error))
+                    null -> Unit
                 }
             }
         }
@@ -166,6 +211,11 @@ fun MarkerDetailScreen(
         )
         Spacer(Modifier.height(20.dp))
     }
+}
+
+@Composable
+private fun FeedbackText(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
 }
 
 @Composable
