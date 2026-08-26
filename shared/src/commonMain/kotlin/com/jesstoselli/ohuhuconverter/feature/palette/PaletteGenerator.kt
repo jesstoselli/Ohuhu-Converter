@@ -7,10 +7,8 @@ import com.jesstoselli.ohuhuconverter.domain.Catalog
 import com.jesstoselli.ohuhuconverter.domain.MarkerIdentity
 import com.jesstoselli.ohuhuconverter.domain.MarkerSystem
 import com.jesstoselli.ohuhuconverter.domain.OhuhuColor
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.pow
-import kotlin.math.sqrt
+import com.jesstoselli.ohuhuconverter.feature.color.ColorMetrics
+import com.jesstoselli.ohuhuconverter.feature.color.colorMetrics
 import kotlin.random.Random
 
 enum class PaletteStyle {
@@ -109,7 +107,7 @@ class PaletteGenerator(catalog: Catalog) {
         .associateBy { it.id }
     private val entries = catalog.ohuhuColors.mapNotNull { color ->
         currentMarkers[color.currentMarkerId]?.let { marker ->
-            PaletteEntry(marker, color, ColorMetrics.from(color))
+            PaletteEntry(marker, color, color.colorMetrics())
         }
     }
     private val entriesByMarkerId = entries.associateBy { it.marker.id }
@@ -144,41 +142,6 @@ class PaletteGenerator(catalog: Catalog) {
     }
 }
 
-data class ColorMetrics(
-    val lightness: Double,
-    val chroma: Double,
-    val hue: Double,
-    val saturation: Double,
-) {
-    companion object {
-        fun from(color: OhuhuColor): ColorMetrics {
-            val red = color.rgb.red / 255.0
-            val green = color.rgb.green / 255.0
-            val blue = color.rgb.blue / 255.0
-            val linearRed = red.toLinearRgb()
-            val linearGreen = green.toLinearRgb()
-            val linearBlue = blue.toLinearRgb()
-
-            val lRoot = (0.4122214708 * linearRed + 0.5363325363 * linearGreen + 0.0514459929 * linearBlue).cubeRoot()
-            val mRoot = (0.2119034982 * linearRed + 0.6806995451 * linearGreen + 0.1073969566 * linearBlue).cubeRoot()
-            val sRoot = (0.0883024619 * linearRed + 0.2817188376 * linearGreen + 0.6299787005 * linearBlue).cubeRoot()
-            val okLightness = 0.2104542553 * lRoot + 0.7936177850 * mRoot - 0.0040720468 * sRoot
-            val a = 1.9779984951 * lRoot - 2.4285922050 * mRoot + 0.4505937099 * sRoot
-            val b = 0.0259040371 * lRoot + 0.7827717662 * mRoot - 0.8086757660 * sRoot
-            val hue = ((kotlin.math.atan2(b, a) * 180.0 / kotlin.math.PI) + 360.0) % 360.0
-            val maximum = max(red, max(green, blue))
-            val minimum = min(red, min(green, blue))
-
-            return ColorMetrics(
-                lightness = okLightness,
-                chroma = sqrt(a * a + b * b),
-                hue = hue,
-                saturation = if (maximum == 0.0) 0.0 else (maximum - minimum) / maximum,
-            )
-        }
-    }
-}
-
 private fun PaletteEntry.matches(style: PaletteStyle): Boolean {
     val l = metrics.lightness
     val c = metrics.chroma
@@ -205,8 +168,3 @@ private fun PaletteEntry.matches(style: PaletteStyle): Boolean {
         PaletteStyle.Purple -> colorful && h in 260.0..330.0
     }
 }
-
-private fun Double.toLinearRgb(): Double =
-    if (this <= 0.04045) this / 12.92 else ((this + 0.055) / 1.055).pow(2.4)
-
-private fun Double.cubeRoot(): Double = pow(1.0 / 3.0)
