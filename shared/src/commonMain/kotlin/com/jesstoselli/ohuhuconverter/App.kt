@@ -287,6 +287,7 @@ private fun ReadyApp(catalog: Catalog) {
                                                 style = favorite.style,
                                                 setId = favorite.setId,
                                                 collectionOnly = favorite.collectionOnly,
+                                                harmony = favorite.harmony,
                                             ),
                                             entries = favoritesHolder.entriesFor(favorite),
                                         )

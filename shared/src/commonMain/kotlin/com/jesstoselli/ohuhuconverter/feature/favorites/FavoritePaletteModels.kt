@@ -1,6 +1,7 @@
 package com.jesstoselli.ohuhuconverter.feature.favorites
 
 import com.jesstoselli.ohuhuconverter.feature.palette.PaletteSettings
+import com.jesstoselli.ohuhuconverter.feature.palette.PaletteHarmony
 import com.jesstoselli.ohuhuconverter.feature.palette.PaletteStyle
 import kotlinx.serialization.Serializable
 
@@ -14,6 +15,7 @@ data class FavoritePalette(
     val style: PaletteStyle,
     val setId: String? = null,
     val collectionOnly: Boolean = false,
+    val harmony: PaletteHarmony = PaletteHarmony.None,
     val createdAtEpochMillis: Long,
 )
 

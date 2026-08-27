@@ -43,6 +43,7 @@ class FavoritePaletteRepository(
             style = draft.settings.style,
             setId = draft.settings.setId,
             collectionOnly = draft.settings.collectionOnly,
+            harmony = draft.settings.harmony,
             createdAtEpochMillis = createdAt,
         )
         val updated = envelope.copy(

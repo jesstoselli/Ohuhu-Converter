@@ -7,6 +7,23 @@ import kotlin.test.assertFalse
 
 class PaletteDraftRepositoryTest {
     @Test
+    fun oldDraftWithoutHarmonyDefaultsToRandom() {
+        val oldJson = """{"schemaVersion":1,"size":5,"style":"All","setId":null,"collectionOnly":false,"slots":[]}"""
+        val repository = PaletteDraftRepository(DraftMemoryStorage(initialValue = oldJson))
+
+        assertEquals(PaletteHarmony.None, repository.draft.harmony)
+    }
+
+    @Test
+    fun persistsSelectedHarmony() {
+        val storage = DraftMemoryStorage()
+
+        PaletteDraftRepository(storage).replace(PaletteDraftEnvelope(harmony = PaletteHarmony.Analogous))
+
+        assertEquals(PaletteHarmony.Analogous, PaletteDraftRepository(storage).draft.harmony)
+    }
+
+    @Test
     fun persistsAndRestoresDraft() {
         val storage = DraftMemoryStorage()
         val draft = PaletteDraftEnvelope(
@@ -31,8 +48,11 @@ class PaletteDraftRepositoryTest {
 
 private class DraftMemoryStorage(
     private val writeSucceeds: Boolean = true,
+    initialValue: String? = null,
 ) : AppLocalStorage {
-    private val values = mutableMapOf<String, String>()
+    private val values = mutableMapOf<String, String>().apply {
+        if (initialValue != null) put("palette_draft_json", initialValue)
+    }
     override fun read(key: String): String? = values[key]
     override fun write(key: String, value: String): Boolean {
         if (!writeSucceeds) return false

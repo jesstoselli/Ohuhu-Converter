@@ -1,6 +1,7 @@
 package com.jesstoselli.ohuhuconverter.feature.favorites
 
 import com.jesstoselli.ohuhuconverter.feature.palette.PaletteSettings
+import com.jesstoselli.ohuhuconverter.feature.palette.PaletteHarmony
 import com.jesstoselli.ohuhuconverter.feature.palette.PaletteStyle
 import com.jesstoselli.ohuhuconverter.platform.FavoritePaletteStorage
 import kotlin.test.Test
@@ -22,6 +23,16 @@ class FavoritePaletteRepositoryTest {
         assertEquals(listOf("Second", "First"), reloaded.favorites.map { it.customName })
         assertEquals(PaletteStyle.Summer, reloaded.favorites.first().style)
         assertEquals("set-24", reloaded.favorites.first().setId)
+        assertEquals(PaletteHarmony.Complementary, reloaded.favorites.first().harmony)
+    }
+
+    @Test
+    fun oldFavoriteWithoutHarmonyDefaultsToRandom() {
+        val raw = """{"schemaVersion":1,"nextSequence":2,"favorites":[{"id":"favorite-1","customName":null,"automaticIndex":1,"markerIds":["a","b","c"],"size":3,"style":"All","setId":null,"collectionOnly":false,"createdAtEpochMillis":100}]}"""
+
+        val favorite = FavoritePaletteRepository(MemoryStorage(raw), now = { 200L }).favorites.single()
+
+        assertEquals(PaletteHarmony.None, favorite.harmony)
     }
 
     @Test
@@ -119,6 +130,7 @@ class FavoritePaletteRepositoryTest {
             size = markerIds.size,
             style = PaletteStyle.Summer,
             setId = "set-24",
+            harmony = PaletteHarmony.Complementary,
         ),
     )
 }

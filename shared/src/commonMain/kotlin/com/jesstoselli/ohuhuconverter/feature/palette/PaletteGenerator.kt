@@ -171,16 +171,18 @@ class PaletteStateHolder(
 
     private fun loadState(): PaletteUiState {
         val draft = repository?.draft ?: return PaletteUiState()
-        val slots = draft.slots.take(MAXIMUM_COLORS).mapNotNull { saved ->
+        val maximumColors = if (draft.harmony == PaletteHarmony.None) MAXIMUM_COLORS else HARMONY_MAXIMUM_COLORS
+        val slots = draft.slots.take(maximumColors).mapNotNull { saved ->
             generator.resolveEntry(saved.markerId)?.let { PaletteSlot(it, saved.locked) }
         }
         val minimumSize = maxOf(MINIMUM_COLORS, slots.size, slots.count { it.locked })
         return PaletteUiState(
             settings = PaletteSettings(
-                size = draft.size.coerceIn(minimumSize, MAXIMUM_COLORS),
+                size = draft.size.coerceIn(minimumSize, maximumColors),
                 style = draft.style,
                 setId = draft.setId,
                 collectionOnly = draft.collectionOnly,
+                harmony = draft.harmony,
             ),
             slots = slots,
         )
@@ -203,6 +205,7 @@ class PaletteStateHolder(
         style = settings.style,
         setId = settings.setId,
         collectionOnly = settings.collectionOnly,
+        harmony = settings.harmony,
         slots = slots.map { PaletteDraftSlot(it.entry.marker.id, it.locked) },
     )
 

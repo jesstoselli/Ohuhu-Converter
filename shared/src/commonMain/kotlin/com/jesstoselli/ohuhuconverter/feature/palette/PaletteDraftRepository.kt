@@ -14,6 +14,7 @@ data class PaletteDraftEnvelope(
     val style: PaletteStyle = PaletteStyle.All,
     val setId: String? = null,
     val collectionOnly: Boolean = false,
+    val harmony: PaletteHarmony = PaletteHarmony.None,
     val slots: List<PaletteDraftSlot> = emptyList(),
 )
 
