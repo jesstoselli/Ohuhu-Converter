@@ -89,6 +89,7 @@ As próximas evoluções serão priorizadas na ordem abaixo.
 
 - adicionar um seletor visual de cor à busca por proximidade;
 - escolher uma cor a partir de uma foto e localizar os marcadores digitalmente mais próximos;
+- adaptar a interface ao iPadOS com largura máxima de conteúdo, navegação responsiva, grades e layouts em múltiplas colunas, incluindo Split View e Stage Manager;
 - restringir os resultados de proximidade a um set específico ou aos marcadores de Minha Coleção;
 - comparar sets, destacando cores repetidas, exclusivas e quantos novos marcadores cada set adicionaria à coleção;
 - manter um histórico temporário das últimas paletas geradas sem salvá-las automaticamente como favoritas.
