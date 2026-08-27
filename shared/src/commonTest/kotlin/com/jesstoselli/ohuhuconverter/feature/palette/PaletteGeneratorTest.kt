@@ -48,6 +48,9 @@ class PaletteGeneratorTest {
         val holder = PaletteStateHolder(PaletteGenerator(paletteFixtureCatalog(8)), Random(4))
         holder.updateHarmony(PaletteHarmony.Monochromatic)
         holder.updateSize(5)
+        val owned = (1..5).mapTo(mutableSetOf()) { "ohuhu_current:c$it" }
+        holder.updateOwnedMarkerIds(owned)
+        holder.updateCollectionOnly(true)
         holder.addLocked("ohuhu_current:c1")
 
         holder.generate()
@@ -55,6 +58,7 @@ class PaletteGeneratorTest {
         assertEquals("ohuhu_current:c1", holder.state.slots.first().entry.marker.id)
         assertTrue(holder.state.slots.first().locked)
         assertEquals(5, holder.state.slots.distinctBy { it.entry.marker.id }.size)
+        assertTrue(holder.state.slots.all { it.entry.marker.id in owned })
     }
 
     @Test
