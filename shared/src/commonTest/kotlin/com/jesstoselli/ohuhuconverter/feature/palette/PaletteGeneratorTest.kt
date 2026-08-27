@@ -10,6 +10,54 @@ import kotlin.test.assertTrue
 
 class PaletteGeneratorTest {
     @Test
+    fun generatedPaletteSizeNeverDropsBelowThree() {
+        val holder = PaletteStateHolder(PaletteGenerator(paletteFixtureCatalog(8)), Random(1))
+
+        holder.updateSize(1)
+
+        assertEquals(3, holder.state.settings.size)
+    }
+
+    @Test
+    fun harmonyCapsSizeAtSixAndClearsUnlockedColors() {
+        val holder = PaletteStateHolder(PaletteGenerator(paletteFixtureCatalog(8)), Random(1))
+        holder.updateSize(8)
+        holder.generate()
+
+        holder.updateHarmony(PaletteHarmony.Analogous)
+
+        assertEquals(6, holder.state.settings.size)
+        assertEquals(PaletteHarmony.Analogous, holder.state.settings.harmony)
+        assertTrue(holder.state.slots.isEmpty())
+    }
+
+    @Test
+    fun rejectsHarmonyWhenSevenColorsAreLocked() {
+        val holder = PaletteStateHolder(PaletteGenerator(paletteFixtureCatalog(8)), Random(1))
+        (1..7).forEach { holder.addLocked("ohuhu_current:c$it") }
+
+        holder.updateHarmony(PaletteHarmony.Complementary)
+
+        assertEquals(PaletteHarmony.None, holder.state.settings.harmony)
+        assertEquals(PaletteMessage.TooManyLockedForHarmony, holder.state.message)
+        assertEquals(7, holder.state.slots.size)
+    }
+
+    @Test
+    fun harmonicGenerationKeepsFiltersAndLockedSlots() {
+        val holder = PaletteStateHolder(PaletteGenerator(paletteFixtureCatalog(8)), Random(4))
+        holder.updateHarmony(PaletteHarmony.Monochromatic)
+        holder.updateSize(5)
+        holder.addLocked("ohuhu_current:c1")
+
+        holder.generate()
+
+        assertEquals("ohuhu_current:c1", holder.state.slots.first().entry.marker.id)
+        assertTrue(holder.state.slots.first().locked)
+        assertEquals(5, holder.state.slots.distinctBy { it.entry.marker.id }.size)
+    }
+
+    @Test
     fun preservesLockedColorsAndDoesNotRepeatMarkers() {
         val generator = PaletteGenerator(searchFixtureCatalog())
         val initial = generator.generate(PaletteSettings(size = 2), emptyList(), Random(1)).slots
@@ -74,7 +122,7 @@ class PaletteGeneratorTest {
 
         holder.restore(settings, entries)
 
-        assertEquals(settings, holder.state.settings)
+        assertEquals(settings.copy(size = 3), holder.state.settings)
         assertEquals(listOf("ohuhu_current:b03"), holder.state.slots.map { it.entry.marker.id })
         assertTrue(holder.state.slots.all { it.locked })
     }

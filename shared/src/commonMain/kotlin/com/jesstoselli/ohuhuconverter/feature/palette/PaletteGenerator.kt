@@ -34,7 +34,11 @@ data class PaletteSettings(
     val style: PaletteStyle = PaletteStyle.All,
     val setId: String? = null,
     val collectionOnly: Boolean = false,
+    val harmony: PaletteHarmony = PaletteHarmony.None,
 )
+
+val PaletteSettings.maximumColors: Int
+    get() = if (harmony == PaletteHarmony.None) 8 else 6
 
 data class PaletteEntry(
     val marker: MarkerIdentity,
@@ -56,7 +60,7 @@ data class PaletteUiState(
 
 enum class AddToPaletteResult { Added, Duplicate, Full, Missing, StorageError }
 
-enum class PaletteMessage { Duplicate, Full, Missing, StorageError, NotEnoughColors }
+enum class PaletteMessage { Duplicate, Full, Missing, StorageError, NotEnoughColors, TooManyLockedForHarmony }
 
 class PaletteStateHolder(
     private val generator: PaletteGenerator,
@@ -69,8 +73,8 @@ class PaletteStateHolder(
         private set
 
     fun updateSize(size: Int) {
-        val minimum = state.slots.count { it.locked }.coerceAtLeast(1)
-        val target = size.coerceIn(minimum, MAX_COLORS)
+        val minimum = state.slots.count { it.locked }.coerceAtLeast(MINIMUM_COLORS)
+        val target = size.coerceIn(minimum, state.settings.maximumColors)
         persist(state.copy(settings = state.settings.copy(size = target), slots = state.slots.trimTo(target)))
     }
 
@@ -79,6 +83,21 @@ class PaletteStateHolder(
     fun updateSet(setId: String?) = updateFilter(state.settings.copy(setId = setId))
 
     fun updateCollectionOnly(enabled: Boolean) = updateFilter(state.settings.copy(collectionOnly = enabled))
+
+    fun updateHarmony(harmony: PaletteHarmony) {
+        if (harmony != PaletteHarmony.None && state.slots.count(PaletteSlot::locked) > HARMONY_MAXIMUM_COLORS) {
+            state = state.copy(message = PaletteMessage.TooManyLockedForHarmony)
+            return
+        }
+        val settings = state.settings.copy(
+            harmony = harmony,
+            size = state.settings.size.coerceIn(
+                MINIMUM_COLORS,
+                if (harmony == PaletteHarmony.None) MAXIMUM_COLORS else HARMONY_MAXIMUM_COLORS,
+            ),
+        )
+        updateFilter(settings)
+    }
 
     fun updateOwnedMarkerIds(markerIds: Set<String>) {
         ownedMarkerIds = markerIds
@@ -109,7 +128,7 @@ class PaletteStateHolder(
         if (state.slots.any { it.entry.marker.id == markerId }) {
             return reject(AddToPaletteResult.Duplicate, PaletteMessage.Duplicate)
         }
-        if (state.slots.size >= MAX_COLORS) return reject(AddToPaletteResult.Full, PaletteMessage.Full)
+        if (state.slots.size >= state.settings.maximumColors) return reject(AddToPaletteResult.Full, PaletteMessage.Full)
         val slots = state.slots + PaletteSlot(entry, locked = true)
         val updated = state.copy(
             settings = state.settings.copy(size = maxOf(state.settings.size, slots.size)),
@@ -132,9 +151,12 @@ class PaletteStateHolder(
     }
 
     fun restore(settings: PaletteSettings, entries: List<PaletteEntry>) {
+        val restoredEntries = entries.take(settings.maximumColors)
         persist(PaletteUiState(
-            settings = settings.copy(size = maxOf(settings.size, entries.size).coerceAtMost(MAX_COLORS)),
-            slots = entries.map { PaletteSlot(entry = it, locked = true) },
+            settings = settings.copy(
+                size = maxOf(MINIMUM_COLORS, settings.size, restoredEntries.size).coerceAtMost(settings.maximumColors),
+            ),
+            slots = restoredEntries.map { PaletteSlot(entry = it, locked = true) },
         ))
     }
 
@@ -149,13 +171,13 @@ class PaletteStateHolder(
 
     private fun loadState(): PaletteUiState {
         val draft = repository?.draft ?: return PaletteUiState()
-        val slots = draft.slots.take(MAX_COLORS).mapNotNull { saved ->
+        val slots = draft.slots.take(MAXIMUM_COLORS).mapNotNull { saved ->
             generator.resolveEntry(saved.markerId)?.let { PaletteSlot(it, saved.locked) }
         }
-        val minimumSize = maxOf(1, slots.size, slots.count { it.locked })
+        val minimumSize = maxOf(MINIMUM_COLORS, slots.size, slots.count { it.locked })
         return PaletteUiState(
             settings = PaletteSettings(
-                size = draft.size.coerceIn(minimumSize, MAX_COLORS),
+                size = draft.size.coerceIn(minimumSize, MAXIMUM_COLORS),
                 style = draft.style,
                 setId = draft.setId,
                 collectionOnly = draft.collectionOnly,
@@ -195,7 +217,9 @@ class PaletteStateHolder(
     }
 
     private companion object {
-        const val MAX_COLORS = 8
+        const val MINIMUM_COLORS = 3
+        const val HARMONY_MAXIMUM_COLORS = 6
+        const val MAXIMUM_COLORS = 8
     }
 }
 
@@ -228,16 +252,30 @@ class PaletteGenerator(catalog: Catalog) {
         random: Random,
         ownedMarkerIds: Set<String> = emptySet(),
     ): PaletteGenerationResult {
-        val lockedByIndex = previous.mapIndexedNotNull { index, slot ->
-            if (slot.locked && index < settings.size) index to slot else null
-        }.toMap()
-        val lockedIds = lockedByIndex.values.mapTo(mutableSetOf()) { it.entry.marker.id }
         val allowedIds = settings.setId?.let { setMarkerIds[it].orEmpty() }
         val candidates = entries
             .asSequence()
             .filter { allowedIds == null || it.marker.id in allowedIds }
             .filter { !settings.collectionOnly || it.marker.id in ownedMarkerIds }
             .filter { it.matches(settings.style) }
+            .toList()
+
+        if (settings.harmony != PaletteHarmony.None) {
+            return PaletteGenerationResult(generateHarmonySlots(
+                harmony = settings.harmony,
+                size = settings.size,
+                previous = previous,
+                candidates = candidates,
+                random = random,
+            ))
+        }
+
+        val lockedByIndex = previous.mapIndexedNotNull { index, slot ->
+            if (slot.locked && index < settings.size) index to slot else null
+        }.toMap()
+        val lockedIds = lockedByIndex.values.mapTo(mutableSetOf()) { it.entry.marker.id }
+        val shuffledCandidates = candidates
+            .asSequence()
             .filterNot { it.marker.id in lockedIds }
             .shuffled(random)
             .iterator()
@@ -245,7 +283,8 @@ class PaletteGenerator(catalog: Catalog) {
         val slots = buildList {
             repeat(settings.size) { index ->
                 val locked = lockedByIndex[index]
-                if (locked != null) add(locked) else if (candidates.hasNext()) add(PaletteSlot(candidates.next()))
+                if (locked != null) add(locked)
+                else if (shuffledCandidates.hasNext()) add(PaletteSlot(shuffledCandidates.next()))
             }
         }
         return PaletteGenerationResult(slots)
