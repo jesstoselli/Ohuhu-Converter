@@ -27,7 +27,7 @@ A aba Palette permite:
 - oferecer um cadeado por posição para preservar cores enquanto apenas as demais são sorteadas novamente;
 - limpar a paleta e todos os cadeados quando quantidade, set ou estilo forem alterados.
 
-A geração permanece realmente aleatória dentro dos filtros escolhidos, sem algoritmo adicional de harmonia.
+A geração aleatória permanece como comportamento padrão dentro dos filtros escolhidos.
 
 ## Paletas favoritas — concluído
 
@@ -74,16 +74,17 @@ Minha Coleção representa os marcadores que a pessoa possui e permanece separad
 - funcionar tanto para paletas favoritas quanto para a paleta em progresso;
 - manter a geração e o compartilhamento totalmente offline, com interface em português e inglês.
 
+## Harmonias opcionais — concluída
+
+- manter a geração aleatória como padrão, com paletas de três a oito cores;
+- oferecer harmonias análoga, complementar e monocromática com três a seis cores;
+- usar a primeira cor travada como base da harmonia;
+- respeitar todos os cadeados e os filtros de set, estilo e Minha Coleção;
+- usar variações tonais quando a cor-base for neutra.
+
 ### Evoluções futuras
 
 As próximas evoluções serão priorizadas na ordem abaixo.
-
-## Harmonias opcionais — prioridade seguinte
-
-- adicionar modos de harmonia complementar, análoga e monocromática;
-- manter a geração realmente aleatória como comportamento padrão;
-- respeitar os filtros de set, estilo e Minha Coleção também nos modos de harmonia;
-- preservar o limite de oito cores e o funcionamento dos cadeados.
 
 ## Outras evoluções
 
