@@ -85,6 +85,12 @@
     <string name="palette_intro">Generate a random palette from your chosen set and color style.</string>
     <string name="palette_size">Palette size</string>
     <string name="palette_style">Color style</string>
+    <string name="palette_harmony">Harmony</string>
+    <string name="harmony_random">Random</string>
+    <string name="harmony_analogous">Analogous</string>
+    <string name="harmony_complementary">Complementary</string>
+    <string name="harmony_monochromatic">Monochromatic</string>
+    <string name="harmony_too_many_locked">Reduce the palette to six locked colors before choosing a harmony.</string>
     <string name="palette_set">Set</string>
     <string name="all_colors">All colors</string>
     <string name="all_sets">All sets</string>

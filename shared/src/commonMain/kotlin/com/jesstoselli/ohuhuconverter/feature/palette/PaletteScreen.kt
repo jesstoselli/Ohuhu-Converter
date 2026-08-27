@@ -63,6 +63,11 @@ import ohuhuconverter.shared.generated.resources.cancel_action
 import ohuhuconverter.shared.generated.resources.clear_palette
 import ohuhuconverter.shared.generated.resources.collection_only
 import ohuhuconverter.shared.generated.resources.generate_palette
+import ohuhuconverter.shared.generated.resources.harmony_analogous
+import ohuhuconverter.shared.generated.resources.harmony_complementary
+import ohuhuconverter.shared.generated.resources.harmony_monochromatic
+import ohuhuconverter.shared.generated.resources.harmony_random
+import ohuhuconverter.shared.generated.resources.harmony_too_many_locked
 import ohuhuconverter.shared.generated.resources.favorite_duplicate
 import ohuhuconverter.shared.generated.resources.favorite_too_few
 import ohuhuconverter.shared.generated.resources.favorite_saved
@@ -79,6 +84,7 @@ import ohuhuconverter.shared.generated.resources.palette_share_opened
 import ohuhuconverter.shared.generated.resources.palette_duplicate_color
 import ohuhuconverter.shared.generated.resources.palette_storage_error
 import ohuhuconverter.shared.generated.resources.palette_intro
+import ohuhuconverter.shared.generated.resources.palette_harmony
 import ohuhuconverter.shared.generated.resources.palette_not_enough
 import ohuhuconverter.shared.generated.resources.palette_name_hint
 import ohuhuconverter.shared.generated.resources.palette_name_optional
@@ -136,6 +142,7 @@ fun PaletteScreen(
         PaletteMessage.Duplicate -> stringResource(Res.string.palette_duplicate_color)
         PaletteMessage.Full -> stringResource(Res.string.palette_full)
         PaletteMessage.Missing, PaletteMessage.StorageError -> stringResource(Res.string.palette_storage_error)
+        PaletteMessage.TooManyLockedForHarmony -> stringResource(Res.string.harmony_too_many_locked)
         PaletteMessage.NotEnoughColors, null -> null
     }
     LaunchedEffect(saveMessage) {
@@ -180,33 +187,48 @@ fun PaletteScreen(
             }
         }
         item {
-            SelectionField(
-                label = stringResource(Res.string.palette_size),
-                value = state.settings.size.toString(),
-                options = (1..8).map { it to it.toString() },
-                selected = state.settings.size,
-                onSelected = holder::updateSize,
-            )
-        }
-        item {
             val styleOptions = PaletteStyle.entries.map { it to stringResource(it.labelResource()) }
-            SelectionField(
-                label = stringResource(Res.string.palette_style),
-                value = stringResource(state.settings.style.labelResource()),
-                options = styleOptions,
-                selected = state.settings.style,
-                onSelected = holder::updateStyle,
-            )
-        }
-        item {
+            val harmonyOptions = PaletteHarmony.entries.map { it to stringResource(it.labelResource()) }
             val setOptions = listOf(null to stringResource(Res.string.all_sets)) + sets.map { it.id to it.name }
-            SelectionField(
-                label = stringResource(Res.string.palette_set),
-                value = sets.firstOrNull { it.id == state.settings.setId }?.name ?: stringResource(Res.string.all_sets),
-                options = setOptions,
-                selected = state.settings.setId,
-                onSelected = holder::updateSet,
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SelectionField(
+                        modifier = Modifier.weight(1f),
+                        label = stringResource(Res.string.palette_size),
+                        value = state.settings.size.toString(),
+                        options = (3..state.settings.maximumColors).map { it to it.toString() },
+                        selected = state.settings.size,
+                        onSelected = holder::updateSize,
+                    )
+                    SelectionField(
+                        modifier = Modifier.weight(1f),
+                        label = stringResource(Res.string.palette_style),
+                        value = stringResource(state.settings.style.labelResource()),
+                        options = styleOptions,
+                        selected = state.settings.style,
+                        onSelected = holder::updateStyle,
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SelectionField(
+                        modifier = Modifier.weight(1f),
+                        label = stringResource(Res.string.palette_harmony),
+                        value = stringResource(state.settings.harmony.labelResource()),
+                        options = harmonyOptions,
+                        selected = state.settings.harmony,
+                        onSelected = holder::updateHarmony,
+                    )
+                    SelectionField(
+                        modifier = Modifier.weight(1f),
+                        label = stringResource(Res.string.palette_set),
+                        value = sets.firstOrNull { it.id == state.settings.setId }?.name
+                            ?: stringResource(Res.string.all_sets),
+                        options = setOptions,
+                        selected = state.settings.setId,
+                        onSelected = holder::updateSet,
+                    )
+                }
+            }
         }
         item {
             Row(
@@ -233,6 +255,7 @@ fun PaletteScreen(
                     if (state.slots.isNotEmpty()) {
                         OutlinedButton(
                             onClick = { saveDialogOpen = true },
+                            enabled = state.slots.size >= 3,
                             modifier = Modifier.height(52.dp),
                             shape = RoundedCornerShape(16.dp),
                         ) {
@@ -449,6 +472,7 @@ private fun LockIcon(
 
 @Composable
 private fun <T> SelectionField(
+    modifier: Modifier = Modifier,
     label: String,
     value: String,
     options: List<Pair<T, String>>,
@@ -458,7 +482,7 @@ private fun <T> SelectionField(
     var dialogOpen by remember { mutableStateOf(false) }
     Surface(
         onClick = { dialogOpen = true },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier,
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
     ) {
@@ -468,7 +492,12 @@ private fun <T> SelectionField(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(value, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    text = value,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
             }
             Text("⌄", style = MaterialTheme.typography.titleLarge)
         }
@@ -514,4 +543,11 @@ private fun PaletteStyle.labelResource(): StringResource = when (this) {
     PaletteStyle.YellowOrange -> Res.string.style_yellow_orange
     PaletteStyle.Green -> Res.string.style_green
     PaletteStyle.Purple -> Res.string.style_purple
+}
+
+private fun PaletteHarmony.labelResource(): StringResource = when (this) {
+    PaletteHarmony.None -> Res.string.harmony_random
+    PaletteHarmony.Analogous -> Res.string.harmony_analogous
+    PaletteHarmony.Complementary -> Res.string.harmony_complementary
+    PaletteHarmony.Monochromatic -> Res.string.harmony_monochromatic
 }

@@ -85,6 +85,12 @@
     <string name="palette_intro">Gere uma paleta aleatória a partir do set e do estilo escolhidos.</string>
     <string name="palette_size">Tamanho da paleta</string>
     <string name="palette_style">Estilo de cor</string>
+    <string name="palette_harmony">Harmonia</string>
+    <string name="harmony_random">Aleatória</string>
+    <string name="harmony_analogous">Análoga</string>
+    <string name="harmony_complementary">Complementar</string>
+    <string name="harmony_monochromatic">Monocromática</string>
+    <string name="harmony_too_many_locked">Reduza a paleta para seis cores travadas antes de escolher uma harmonia.</string>
     <string name="palette_set">Set</string>
     <string name="all_colors">Todas as cores</string>
     <string name="all_sets">Todos os sets</string>
