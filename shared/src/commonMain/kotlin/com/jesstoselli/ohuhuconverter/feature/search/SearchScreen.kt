@@ -27,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import com.jesstoselli.ohuhuconverter.domain.MarkerSystem
 import com.jesstoselli.ohuhuconverter.feature.nearest.NearestColorSection
 import com.jesstoselli.ohuhuconverter.feature.nearest.NearestColorUiState
+import com.jesstoselli.ohuhuconverter.feature.photo.PhotoPaletteUiState
+import com.jesstoselli.ohuhuconverter.feature.photo.PhotoSourceKind
 import com.jesstoselli.ohuhuconverter.search.SearchGroup
 import ohuhuconverter.shared.generated.resources.Res
 import ohuhuconverter.shared.generated.resources.about_action
@@ -53,6 +55,9 @@ fun SearchScreen(
     nearestColorState: NearestColorUiState,
     onNearestQueryChanged: (String) -> Unit,
     onFindNearest: () -> Unit,
+    photoState: PhotoPaletteUiState,
+    onPhotoSourceSelected: (PhotoSourceKind) -> Unit,
+    onRemovePhoto: () -> Unit,
     onQueryChanged: (String) -> Unit,
     onMarkerSelected: (String) -> Unit,
     onAbout: () -> Unit,
@@ -110,6 +115,9 @@ fun SearchScreen(
                 nearestColorState = nearestColorState,
                 onNearestQueryChanged = onNearestQueryChanged,
                 onFindNearest = onFindNearest,
+                photoState = photoState,
+                onPhotoSourceSelected = onPhotoSourceSelected,
+                onRemovePhoto = onRemovePhoto,
                 onMarkerSelected = onMarkerSelected,
             )
             SearchContent.NoResults -> NoResultsContent()
@@ -127,6 +135,9 @@ private fun LandingContent(
     nearestColorState: NearestColorUiState,
     onNearestQueryChanged: (String) -> Unit,
     onFindNearest: () -> Unit,
+    photoState: PhotoPaletteUiState,
+    onPhotoSourceSelected: (PhotoSourceKind) -> Unit,
+    onRemovePhoto: () -> Unit,
     onMarkerSelected: (String) -> Unit,
 ) {
     LazyColumn(
@@ -158,6 +169,9 @@ private fun LandingContent(
                 onQueryChanged = onNearestQueryChanged,
                 onSearch = onFindNearest,
                 onMarkerSelected = onMarkerSelected,
+                photoState = photoState,
+                onPhotoSourceSelected = onPhotoSourceSelected,
+                onRemovePhoto = onRemovePhoto,
                 modifier = Modifier.padding(top = 12.dp, bottom = 8.dp),
             )
         }

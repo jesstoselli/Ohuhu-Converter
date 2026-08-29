@@ -23,6 +23,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -48,6 +49,8 @@ import com.jesstoselli.ohuhuconverter.feature.export.PaletteExportCoordinator
 import com.jesstoselli.ohuhuconverter.feature.export.rememberPaletteImageRenderer
 import com.jesstoselli.ohuhuconverter.feature.nearest.NearestColorFinder
 import com.jesstoselli.ohuhuconverter.feature.nearest.NearestColorStateHolder
+import com.jesstoselli.ohuhuconverter.feature.photo.PhotoPaletteAnalyzer
+import com.jesstoselli.ohuhuconverter.feature.photo.PhotoPaletteStateHolder
 import com.jesstoselli.ohuhuconverter.feature.palette.PaletteGenerator
 import com.jesstoselli.ohuhuconverter.feature.palette.PaletteDraftRepository
 import com.jesstoselli.ohuhuconverter.feature.palette.PaletteScreen
@@ -64,7 +67,9 @@ import com.jesstoselli.ohuhuconverter.platform.rememberAppLocalStorage
 import com.jesstoselli.ohuhuconverter.platform.currentEpochMillis
 import com.jesstoselli.ohuhuconverter.platform.rememberFavoritePaletteStorage
 import com.jesstoselli.ohuhuconverter.platform.rememberPaletteImageDestination
+import com.jesstoselli.ohuhuconverter.platform.rememberPhotoSource
 import com.jesstoselli.ohuhuconverter.search.SearchIndex
+import kotlinx.coroutines.launch
 import ohuhuconverter.shared.generated.resources.Res
 import ohuhuconverter.shared.generated.resources.catalog_error_body
 import ohuhuconverter.shared.generated.resources.catalog_error_title
@@ -119,7 +124,17 @@ private fun ReadyApp(catalog: Catalog) {
     val detailFactory = remember(catalog) { MarkerDetailStateFactory(catalog) }
     val setBrowserState = remember(catalog) { MarkerSetBrowserFactory(catalog).create() }
     val paletteGenerator = remember(catalog) { PaletteGenerator(catalog) }
-    val nearestColorHolder = remember(catalog) { NearestColorStateHolder(NearestColorFinder(catalog)) }
+    val nearestColorFinder = remember(catalog) { NearestColorFinder(catalog) }
+    val nearestColorHolder = remember(nearestColorFinder) {
+        NearestColorStateHolder(nearestColorFinder)
+    }
+    val photoPaletteHolder = remember(nearestColorFinder) {
+        PhotoPaletteStateHolder(PhotoPaletteAnalyzer(nearestColorFinder))
+    }
+    val photoScope = rememberCoroutineScope()
+    val photoSource = rememberPhotoSource { result ->
+        photoScope.launch { photoPaletteHolder.accept(result) }
+    }
     val appLocalStorage = rememberAppLocalStorage()
     val collectionRepository = remember(appLocalStorage) { CollectionRepository(appLocalStorage) }
     val collectionHolder = remember(collectionRepository) { CollectionStateHolder(collectionRepository) }
@@ -185,6 +200,12 @@ private fun ReadyApp(catalog: Catalog) {
                             nearestColorState = nearestColorHolder.state,
                             onNearestQueryChanged = nearestColorHolder::updateQuery,
                             onFindNearest = nearestColorHolder::search,
+                            photoState = photoPaletteHolder.state,
+                            onPhotoSourceSelected = { kind ->
+                                photoPaletteHolder.clearMessage()
+                                photoSource.launch(kind)
+                            },
+                            onRemovePhoto = photoPaletteHolder::removePhoto,
                             onQueryChanged = searchHolder::updateQuery,
                             onMarkerSelected = navigator::openDetail,
                             onAbout = navigator::openAbout,

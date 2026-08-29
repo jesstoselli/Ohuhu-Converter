@@ -26,6 +26,9 @@ import androidx.compose.ui.unit.dp
 import com.jesstoselli.ohuhuconverter.designsystem.ChiselColorBand
 import com.jesstoselli.ohuhuconverter.designsystem.MarkerCode
 import com.jesstoselli.ohuhuconverter.designsystem.parseHexColor
+import com.jesstoselli.ohuhuconverter.feature.photo.PhotoPaletteSection
+import com.jesstoselli.ohuhuconverter.feature.photo.PhotoPaletteUiState
+import com.jesstoselli.ohuhuconverter.feature.photo.PhotoSourceKind
 import kotlin.math.round
 import ohuhuconverter.shared.generated.resources.Res
 import ohuhuconverter.shared.generated.resources.find_nearest_action
@@ -46,6 +49,9 @@ fun NearestColorSection(
     onQueryChanged: (String) -> Unit,
     onSearch: () -> Unit,
     onMarkerSelected: (String) -> Unit,
+    photoState: PhotoPaletteUiState,
+    onPhotoSourceSelected: (PhotoSourceKind) -> Unit,
+    onRemovePhoto: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val result = state.result
@@ -98,6 +104,13 @@ fun NearestColorSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        PhotoPaletteSection(
+            state = photoState,
+            onSourceSelected = onPhotoSourceSelected,
+            onRemovePhoto = onRemovePhoto,
+            onMarkerSelected = onMarkerSelected,
+            modifier = Modifier.padding(top = 8.dp),
+        )
     }
 }
 
