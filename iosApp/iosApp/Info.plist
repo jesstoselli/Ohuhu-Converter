@@ -6,6 +6,8 @@
 	<true/>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Save your Ohuhu palettes to Photos.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo to find the closest Ohuhu marker colors.</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
