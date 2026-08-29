@@ -82,6 +82,15 @@ Minha Coleção representa os marcadores que a pessoa possui e permanece separad
 - respeitar todos os cadeados e os filtros de set, estilo e Minha Coleção;
 - usar variações tonais quando a cor-base for neutra.
 
+## Cores dominantes de fotos — concluída
+
+- escolher uma imagem da Galeria/Fotos ou tirar uma foto em Android e iOS;
+- extrair offline até oito cores dominantes da imagem completa usando median cut;
+- encontrar para cada cor o marcador distinto mais próximo com a comparação CIEDE2000 já existente;
+- comparar lado a lado a cor da foto e a cor digital do marcador e abrir seus detalhes;
+- descartar marcadores duplicados sem completar artificialmente o resultado;
+- manter foto, pixels e resultados somente em memória, sem percentuais ou persistência.
+
 ### Evoluções futuras
 
 As próximas evoluções serão priorizadas na ordem abaixo.
@@ -89,7 +98,7 @@ As próximas evoluções serão priorizadas na ordem abaixo.
 ## Outras evoluções
 
 - adicionar um seletor visual de cor à busca por proximidade;
-- escolher uma cor a partir de uma foto e localizar os marcadores digitalmente mais próximos;
+- permitir recortar uma região da foto ou selecionar manualmente um ponto antes da análise;
 - adaptar a interface ao iPadOS com largura máxima de conteúdo, navegação responsiva, grades e layouts em múltiplas colunas, incluindo Split View e Stage Manager;
 - restringir os resultados de proximidade a um set específico ou aos marcadores de Minha Coleção;
 - comparar sets, destacando cores repetidas, exclusivas e quantos novos marcadores cada set adicionaria à coleção;
